@@ -492,7 +492,7 @@
         // Repo này có thể PUBLIC trên GitHub → KHÔNG để URL/token thật trong code.
         // Cấu hình sync nhập trong app (Cài đặt → Đồng bộ Sheet) và lưu localStorage theo thiết bị.
         const SYNC_CFG_KEY='***';
-        let MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzZe2KmbutRzO9COte2FY_hbvdPGYbEwypKSyb2b_Xmui5ovowqm0ZeB_mV4LNO9kKwbQ/exec';
+        let MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzAGneYeKNlLpQefZIOkIqzR5iWbtWtFQgA3gi8MPukNOMNCREUVrh7Cv6jQ7F7o6ggQw/exec';
         let MYCLOSET_SYNC_TOKEN = '08ccfdfd32dfda0bf416a025df604e405672e73afea4d62e'; // GẮN SẴN theo yêu cầu chủ repo — repo PUBLIC: ai xem source đều thấy token này (quản trị Sheet duy nhất của MyCloset). Đổi token = sửa Code.gs + New version deploy.
         try {
             const sc = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null');
