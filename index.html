@@ -277,7 +277,7 @@
                 <div class="flex items-center justify-between mb-2.5 px-1">
                     <span class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
                         <i class="ph ph-table text-sm"></i>
-                        Danh sách chi tiết (cuộn ngang để xem đầy đủ các cột)
+                        Danh sách chi tiết<span class="hidden sm:inline"> (cuộn ngang để xem đầy đủ các cột)</span>
                     </span>
                     <span id="wardrobe-filter-count" class="text-xs font-semibold text-slate-600 tabular-nums">0 món</span>
                 </div>
@@ -287,20 +287,20 @@
                         <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
                             <thead>
                                 <tr class="bg-slate-50/70 text-slate-500 border-b border-slate-100 text-[11px] uppercase tracking-wider font-semibold">
-                                    <th class="py-3.5 px-3 text-center w-12">STT</th>
+                                    <th class="py-3.5 px-3 text-center w-12 hidden sm:table-cell">STT</th>
                                     <th class="py-3.5 px-3 text-center">Ảnh</th>
-                                    <th class="py-3.5 px-4 sticky left-0 z-10 bg-slate-50 border-r border-slate-200/70">Tên món đồ</th>
+                                    <th class="py-3.5 px-4 sticky left-0 z-10 bg-slate-50 border-r border-slate-200/70 w-[140px]">Tên món đồ</th>
                                     <th class="py-3.5 px-4">Hãng</th>
-                                    <th class="py-3.5 px-3">Phân loại</th>
-                                    <th class="py-3.5 px-3">Màu</th>
-                                    <th class="py-3.5 px-3 text-center">Size</th>
+                                    <th class="py-3.5 px-3 hidden sm:table-cell">Phân loại</th>
+                                    <th class="py-3.5 px-3 hidden sm:table-cell">Màu</th>
+                                    <th class="py-3.5 px-3 text-center hidden sm:table-cell">Size</th>
                                     <th class="py-3.5 px-4">Trạng thái</th>
-                                    <th class="py-3.5 px-3" title="Ngày cập nhật trạng thái / Ngày giặt">Ngày</th>
-                                    <th class="py-3.5 px-3">Mùa mặc</th>
-                                    <th class="py-3.5 px-4">Tag</th>
-                                    <th class="py-3.5 px-4 text-right">Giá mua</th>
-                                    <th class="py-3.5 px-3">Ngày mua</th>
-                                    <th class="py-3.5 px-4 text-center bg-slate-50">Thao tác</th>
+                                    <th class="py-3.5 px-3 hidden sm:table-cell" title="Ngày cập nhật trạng thái / Ngày giặt">Ngày</th>
+                                    <th class="py-3.5 px-3 hidden sm:table-cell">Mùa mặc</th>
+                                    <th class="py-3.5 px-4 hidden sm:table-cell">Tag</th>
+                                    <th class="py-3.5 px-4 text-right hidden sm:table-cell">Giá mua</th>
+                                    <th class="py-3.5 px-3 hidden sm:table-cell">Ngày mua</th>
+                                    <th class="py-3.5 px-4 text-center bg-slate-50 hidden sm:table-cell">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="wardrobe-table-body" class="divide-y divide-slate-100/80 bg-white">
@@ -1182,7 +1182,7 @@
                 return `
                     <tr class="hover:bg-slate-50/80 transition-colors group">
                         <!-- 1. STT -->
-                        <td class="py-3 px-3 text-center text-xs font-medium text-slate-400 tabular-nums">${index + 1}</td>
+                        <td class="py-3 px-3 text-center text-xs font-medium text-slate-400 tabular-nums hidden sm:table-cell">${index + 1}</td>
                         
                         <!-- 2. Ảnh -->
                         <td class="py-2.5 px-3 text-center">
@@ -1193,12 +1193,12 @@
                         </td>
 
                         <!-- 3. Tên -->
-                        <td class="py-3 px-4 font-bold text-slate-900 max-w-[220px] truncate sticky left-0 z-[1] bg-white group-hover:bg-slate-50 border-r border-slate-200/70 cursor-pointer select-none" title="${esc(item.name)} — bấm để sửa" onclick="openItemModal('${escJs(item.id)}')">
+                        <td class="py-3 px-4 font-bold text-slate-900 w-[140px] sticky left-0 z-[1] bg-white group-hover:bg-slate-50 border-r border-slate-200/70 cursor-pointer select-none align-top leading-snug whitespace-normal" title="${esc(item.name)} — bấm để sửa" onclick="openItemModal('${escJs(item.id)}')">
                             ${esc(item.name)}
                         </td>
 
                         <!-- 4. Hãng (Logo + Tên) -->
-                        <td class="py-3 px-4">
+                        <td class="py-3 px-3">
                             <div class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
                                 ${brandLogoHtml}
                                 <span>${esc(item.brand || 'Khác')}</span>
@@ -1206,12 +1206,12 @@
                         </td>
 
                         <!-- 5. Phân loại -->
-                        <td class="py-3 px-3 text-xs font-medium text-slate-600">
+                        <td class="py-3 px-3 text-xs font-medium text-slate-600 hidden sm:table-cell">
                             ${esc(item.category)}
                         </td>
 
                         <!-- 6. Màu -->
-                        <td class="py-3 px-3">
+                        <td class="py-3 px-3 hidden sm:table-cell">
                             <div class="flex items-center gap-2">
                                 <span class="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0" style="background-color: ${colorHex}"></span>
                                 <span class="text-xs text-slate-600">${esc(item.color)}</span>
@@ -1219,14 +1219,14 @@
                         </td>
 
                         <!-- 7. Size -->
-                        <td class="py-3 px-3 text-center">
+                        <td class="py-3 px-3 text-center hidden sm:table-cell">
                             <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-xs text-slate-700">
                                 ${esc(item.size)}
                             </span>
                         </td>
 
                         <!-- 8. Trạng thái -->
-                        <td class="py-3 px-4">
+                        <td class="py-3 px-3">
                             <select onchange="handleInlineStatusChange('${escJs(item.id)}', this.value)" 
                                 class="px-3 py-1 rounded-full text-xs font-semibold outline-none cursor-pointer transition-colors ${getStatusPillClasses(item.status)}">
                                 ${statusOptions}
@@ -1234,34 +1234,34 @@
                         </td>
 
                         <!-- 9. Ngày (Trạng thái / Giặt) -->
-                        <td class="py-3 px-3 text-xs text-slate-500 tabular-nums">
+                        <td class="py-3 px-3 text-xs text-slate-500 tabular-nums hidden sm:table-cell">
                             ${formatDateVN(item.statusDate)}
                         </td>
 
                         <!-- 10. Mùa mặc -->
-                        <td class="py-3 px-3 text-xs text-slate-600">
+                        <td class="py-3 px-3 text-xs text-slate-600 hidden sm:table-cell">
                             ${esc(item.season)}
                         </td>
 
                         <!-- 11. Tag -->
-                        <td class="py-3 px-4">
+                        <td class="py-3 px-4 hidden sm:table-cell">
                             <div class="flex flex-wrap gap-1 max-w-[180px]">
                                 ${tagsHtml}
                             </div>
                         </td>
 
                         <!-- 12. Giá mua -->
-                        <td class="py-3 px-4 text-right font-semibold text-slate-800 text-xs tabular-nums">
+                        <td class="py-3 px-4 text-right font-semibold text-slate-800 text-xs tabular-nums hidden sm:table-cell">
                             ${formatCurrency(item.price)}
                         </td>
 
                         <!-- 13. Ngày mua -->
-                        <td class="py-3 px-3 text-xs text-slate-500 tabular-nums">
+                        <td class="py-3 px-3 text-xs text-slate-500 tabular-nums hidden sm:table-cell">
                             ${formatDateVN(item.purchaseDate)}
                         </td>
 
                         <!-- 14. Thao tác -->
-                        <td class="py-2.5 px-3 text-center bg-white border-l border-slate-100">
+                        <td class="py-2.5 px-3 text-center bg-white border-l border-slate-100 hidden sm:table-cell">
                             <div class="flex items-center justify-center gap-1">
                                 <button onclick="openItemModal('${escJs(item.id)}')" title="Sửa" 
                                     class="w-11 h-11 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors">
