@@ -4,14 +4,17 @@
  * CÁCH DÙNG:
  * 1. Mở Google Sheet của bạn → Extensions → Apps Script
  * 2. Dán toàn bộ code này vào editor (thay file Code.gs mặc định)
- * 3. KIỂM TRA SECRET_TOKEN bên dưới — phải GIỐNG hệt MYCLOSET_SYNC_TOKEN trong file HTML
+ * 3. BẮT BUỘC đổi SECRET_TOKEN bên dưới thành secret RIÊNG CỦA BẠN (tự chọn, giữ bí mật)
+ *    — repo có thể là PUBLIC → KHÔNG commit token thật lên repo; token thật chỉ tồn tại
+ *      (a) trong Apps Script của bạn, (b) trong localStorage của từng thiết bị đã nhập cấu hình
+ *      qua tab Cài đặt → Đồng bộ Sheet trong app (mỗi thiết bị nhập 1 lần)
  * 4. Deploy → New deployment → type: Web app
  *    - Description: mycloset-sync
  *    - Execute as: Me
  *    - Who has access: Anyone
  *      (chọn "Anyone" để fetch cross-origin từ browser được — AN TOÀN vì mọi request
  *       không kèm đúng SECRET_TOKEN bên dưới sẽ bị từ chối)
- * 5. Copy URL /exec — nếu URL khác URL trong HTML, cập nhật MYCLOSET_SYNC_URL trong HTML
+ * 5. Copy URL /exec → nhập cùng token vào app (tab Cài đặt → Đồng bộ Sheet)
  *
  * CẤU TRÚC SHEET (tự tạo, không cần setup tay):
  * - Sheet "items":    hàng 1 là header (ITEMS_HEADERS — thứ tự KHÔNG được đổi), mỗi món đồ 1 hàng
@@ -39,7 +42,7 @@
  * - busy: lock timeout   một viết khác đang giữ script lock quá 10 giây
  */
 
-const SECRET_TOKEN = '52d49c74e2fd55ad1f5fe29bf936289'; // phải KHỚP với MYCLOSET_SYNC_TOKEN trong HTML
+const SECRET_TOKEN = 'CHANGE_ME_SET_YOUR_OWN_SECRET'; // BẮT BUỘC đổi thành secret riêng của BẠN trước khi deploy — KHÔNG commit token thật vào repo
 
 const ITEMS_SHEET = 'items';
 const SETTINGS_SHEET = 'settings';

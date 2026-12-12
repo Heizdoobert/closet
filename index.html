@@ -489,8 +489,30 @@
 
     <script>
         // ==================== 0. GOOGLE SHEET SYNC (từ hl.js — inline ở đây để không phụ thuộc thứ tự nạp script) ====================
-        const MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbw-dWQxpXWHKnOaKkiGz_h6ccocAZwkLWLGt-UxBVQIKWjo3SatURIgk8hDnyHsrDg6/exec';
-        const MYCLOSET_SYNC_TOKEN = '52d49c74e2fd55ad1f5fe29bf936289'; // phải KHỚP với SECRET_TOKEN trong Code.gs
+        // Repo này có thể PUBLIC trên GitHub → KHÔNG để URL/token thật trong code.
+        // Cấu hình sync nhập trong app (Cài đặt → Đồng bộ Sheet) và lưu localStorage theo thiết bị.
+        const SYNC_CFG_KEY='***';
+        let MYCLOSET_SYNC_URL = '';
+        let MYCLOSET_SYNC_TOKEN = ''; // phải KHỚP với SECRET_TOKEN trong Code.gs (secret do chủ Sheet tự chọn — KHÔNG nằm trong repo)
+        try {
+            const sc = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null');
+            if (sc && typeof sc === 'object') {
+                if (typeof sc.url === 'string') MYCLOSET_SYNC_URL = sc.url.trim();
+                if (typeof sc.token === 'string') MYCLOSET_SYNC_TOKEN = sc.token.trim();
+            }
+        } catch (e) {}
+
+        // Lưu cấu hình sync vào localStorage của thiết bị này (không gửi đi đâu)
+        function saveSyncConfig(url, token) {
+            try {
+                localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ url: url || '', token: token || '' }));
+            } catch (e) {}
+        }
+
+        // Đã nhập đủ URL + token chưa? (chưa → app chạy thuần local, không fetch/push)
+        function syncConfigured() {
+            return Boolean(MYCLOSET_SYNC_URL && MYCLOSET_SYNC_TOKEN);
+        }
 
         // Kéo dữ liệu mới nhất từ Google Sheet về (GET)
         async function syncFromSheet() {
@@ -739,6 +761,7 @@
             }
 
             if (typeof syncToSheet !== 'function') return;
+            if (!syncConfigured()) return; // Chưa cấu hình sync → chỉ lưu local, im lặng (không toast, không push)
             if (!canPushToSheet()) {
                 showToast('Lưu cục bộ — chưa đồng bộ lên Google Sheet', 'info');
                 return;
@@ -1448,7 +1471,8 @@
             { key: 'colors', label: 'Màu sắc', icon: 'ph-palette', desc: 'Bảng màu quần áo kèm mã màu hiển thị' },
             { key: 'sizes', label: 'Size', icon: 'ph-ruler', desc: 'Các kích cỡ quần áo và giày dép (S, M, L, 37...)' },
             { key: 'statuses', label: 'Trạng thái', icon: 'ph-arrows-left-right', desc: 'Trạng thái sử dụng (Trong tủ, Đang giặt, Đã mang đi...)' },
-            { key: 'seasons', label: 'Mùa mặc', icon: 'ph-sun-horizon', desc: 'Thời điểm phù hợp trong năm (Xuân, Hạ, Thu, Đông...)' }
+            { key: 'seasons', label: 'Mùa mặc', icon: 'ph-sun-horizon', desc: 'Thời điểm phù hợp trong năm (Xuân, Hạ, Thu, Đông...)' },
+            { key: 'sync', label: 'Đồng bộ Sheet', icon: 'ph-cloud-arrow-up', desc: 'Cấu hình URL /exec + token của Google Apps Script — lưu trên thiết bị này, không nằm trong code' }
         ];
 
         function renderSettings() {
@@ -1469,6 +1493,40 @@
             document.getElementById('setting-panel-desc').textContent = currentMeta.desc;
 
             const form = document.getElementById('setting-add-form');
+            if (activeSettingTab === 'sync') {
+                // Tab sync KHÔNG phải tab settings-array: chỉ render form cấu hình tĩnh
+                // (toàn bộ text tĩnh — không nhúng dữ liệu người dùng vào innerHTML;
+                //  giá trị hiện tại đọc/gán qua .value)
+                form.innerHTML = `
+                    <div class="w-full space-y-3.5">
+                        <p id="sync-status-line" class="text-xs font-semibold text-slate-600"></p>
+                        <div>
+                            <label for="sync-url-input" class="block text-xs font-semibold text-slate-600 mb-1">Web App URL (/exec)</label>
+                            <input type="url" id="sync-url-input" placeholder="https://script.google.com/macros/s/…/exec" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                        </div>
+                        <div>
+                            <label for="sync-token-input" class="block text-xs font-semibold text-slate-600 mb-1">Token</label>
+                            <input type="text" id="sync-token-input" placeholder="trùng với SECRET_TOKEN trong Code.gs" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                                <i class="ph-bold ph-cloud-arrow-up"></i> Lưu cấu hình
+                            </button>
+                            <button type="button" onclick="clearSyncConfig()" class="px-4 py-2 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold text-xs flex items-center gap-1.5">
+                                <i class="ph ph-trash"></i> Xóa cấu hình
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Cấu hình chỉ lưu trong trình duyệt của thiết bị này (localStorage) — không nằm trong code repo.</p>
+                    </div>
+                `;
+                form.querySelector('#sync-url-input').value = MYCLOSET_SYNC_URL;
+                form.querySelector('#sync-token-input').value = MYCLOSET_SYNC_TOKEN;
+                // Dòng trạng thái luôn gán bằng textContent (an toàn, không innerHTML)
+                document.getElementById('sync-status-line').textContent = syncConfigured()
+                    ? 'Cấu hình hiện tại: ĐÃ CẤU HÌNH — URL: ' + MYCLOSET_SYNC_URL
+                    : 'Cấu hình hiện tại: CHƯA CẤU HÌNH — app đang chạy chế độ local';
+                return;
+            }
             if (activeSettingTab === 'brands') {
                 form.innerHTML = `
                     <div class="flex-1 min-w-[180px]">
@@ -1575,6 +1633,17 @@
 
         function handleAddSetting(event) {
             event.preventDefault();
+            if (activeSettingTab === 'sync') {
+                // Tab sync: lưu cấu hình sync — KHÔNG động vào appData.settings
+                const url = document.getElementById('sync-url-input').value.trim();
+                const token = document.getElementById('sync-token-input').value.trim();
+                MYCLOSET_SYNC_URL = url;
+                MYCLOSET_SYNC_TOKEN = token;
+                saveSyncConfig(url, token);
+                renderSettings();
+                showToast('Đã lưu cấu hình sync trên thiết bị này — bấm F5 để bắt đầu đồng bộ', 'success');
+                return;
+            }
             const nameInput = document.getElementById('new-setting-name');
             const extraInput = document.getElementById('new-setting-extra');
             const name = nameInput.value.trim();
@@ -1684,6 +1753,21 @@
             );
         }
 
+        // Xóa cấu hình sync (hỏi xác nhận trước): clear localStorage key + reset 2 biến về ''
+        function clearSyncConfig() {
+            openConfirmModal(
+                'Xóa cấu hình sync?',
+                'App sẽ trở về chế độ local trên thiết bị này (không còn đồng bộ Google Sheet). Dữ liệu tủ đồ local vẫn được giữ nguyên.',
+                () => {
+                    try { localStorage.removeItem(SYNC_CFG_KEY); } catch (e) {}
+                    MYCLOSET_SYNC_URL = '';
+                    MYCLOSET_SYNC_TOKEN = '';
+                    renderSettings();
+                    showToast('Đã xóa cấu hình sync — app trở về chế độ local', 'info');
+                }
+            );
+        }
+
         // ==================== 9. MODAL XÁC NHẬN & RESET ====================
         function openConfirmModal(title, message, onYes) {
             document.getElementById('confirm-title').textContent = title;
@@ -1732,8 +1816,10 @@
             // Render dữ liệu local TRƯỚC — không chặn UI chờ fetch remote
             switchTab('overview');
 
-            // Kéo dữ liệu từ Google Sheet (Sheet là nguồn sự thật) — render lại sau khi áp dụng
-            if (typeof syncFromSheet === 'function') {
+            // Kéo dữ liệu từ Google Sheet (Sheet là nguồn sự thật) — render lại sau khi áp dụng.
+            // Chỉ fetch khi ĐÃ CẤU HÌNH sync (Cài đặt → Đồng bộ Sheet); chưa cấu hình →
+            // bootState giữ nguyên { fetched:false, hadData:false } và app chạy thuần local.
+            if (syncConfigured() && typeof syncFromSheet === 'function') {
                 try {
                     const remote = await syncFromSheet();
                     bootState.fetched = remote !== null;
