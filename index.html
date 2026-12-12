@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyCloset - Quản Lý Tủ Đồ Cá Nhân</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Be Vietnam Pro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 12px rgba(15, 23, 42, 0.03)',
+                        'soft-hover': '0 6px 20px rgba(15, 23, 42, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Custom scrollbar tinh gọn cho bảng ngang Excel */
+        .excel-scroll::-webkit-scrollbar {
+            height: 7px;
+            width: 7px;
+        }
+        .excel-scroll::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 99px;
+        }
+        .excel-scroll::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 99px;
+        }
+        .excel-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* Card chuẩn theo ảnh mẫu */
+        .clean-card {
+            background-color: #FFFFFF;
+            border: 1px solid #F1F5F9;
+            border-radius: 22px;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+        }
+        .tab-content {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navigation -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-100">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between py-3.5 gap-3">
+                <!-- App Brand -->
+                <div class="flex items-center justify-between w-full sm:w-auto">
+                    <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('overview')">
+                        <div class="w-9 h-9 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
+                            <i class="ph ph-coat-hanger text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none">
+                                MyCloset
+                            </h1>
+                            <p class="text-[11px] text-slate-400 font-medium mt-0.5">Tủ đồ cá nhân</p>
+                        </div>
+                    </div>
+
+                    <!-- Nút thêm nhanh trên mobile -->
+                    <button onclick="openItemModal()" class="sm:hidden px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i>
+                        <span>Thêm món</span>
+                    </button>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/50 w-full sm:w-auto justify-center">
+                    <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-slate-900 shadow-xs">
+                        <i class="ph ph-sparkle text-base"></i>
+                        <span>Tổng quan</span>
+                    </button>
+                    <button onclick="switchTab('wardrobe')" id="nav-wardrobe" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-900">
+                        <i class="ph ph-t-shirt text-base"></i>
+                        <span>Tủ đồ</span>
+                        <span id="nav-badge-count" class="ml-0.5 px-1.5 py-0.2 text-[11px] rounded-full bg-slate-200/80 text-slate-700 tabular-nums">0</span>
+                    </button>
+                    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-900">
+                        <i class="ph ph-sliders-horizontal text-base"></i>
+                        <span>Cài đặt</span>
+                    </button>
+                </nav>
+
+                <!-- Nút thêm món trên desktop -->
+                <button onclick="openItemModal()" class="hidden sm:flex px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold items-center gap-1.5 transition-all shadow-xs active:scale-95">
+                    <i class="ph-bold ph-plus text-sm"></i>
+                    <span>Thêm món mới</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
+
+        <!-- ==================== TAB 1: TỔNG QUAN (OVERVIEW) ==================== -->
+        <section id="tab-overview" class="tab-content space-y-8">
+            
+            <!-- 3 Thẻ chỉ số tổng quan tối giản -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Tổng số món -->
+                <div class="clean-card p-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Tổng số món hiện có</p>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <h2 id="kpi-total" class="text-2xl font-bold text-slate-900 tabular-nums">0 món</h2>
+                        </div>
+                        <p id="kpi-total-value" class="text-xs text-slate-400 mt-1 tabular-nums">Tổng giá trị: 0 ₫</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-full bg-slate-50 border border-slate-100 text-slate-700 flex items-center justify-center">
+                        <i class="ph ph-coat-hanger text-xl"></i>
+                    </div>
+                </div>
+
+                <!-- Trong tủ -->
+                <div class="clean-card p-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Sẵn sàng trong tủ</p>
+                        <h2 id="kpi-in-closet" class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0 món</h2>
+                        <p class="text-xs text-slate-400 mt-1">Đã sạch sẽ, sẵn sàng mặc</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i class="ph ph-check-circle text-xl"></i>
+                    </div>
+                </div>
+
+                <!-- Đang giặt -->
+                <div class="clean-card p-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Đang giặt</p>
+                        <h2 id="kpi-laundry" class="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">0 món</h2>
+                        <p class="text-xs text-slate-400 mt-1">Đang chờ giặt & phơi khô</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i class="ph ph-washing-machine text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Món mới mua (Thiết kế chuẩn xác như ảnh mẫu) -->
+            <div>
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-sparkle text-lg text-slate-700"></i>
+                        <span>Món mới mua</span>
+                    </h3>
+                    <button onclick="switchTab('wardrobe')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1 transition-colors">
+                        <span>Xem tất cả</span>
+                        <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+
+                <div class="clean-card p-2 sm:p-3">
+                    <div id="recent-purchases-list" class="space-y-0.5">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid 2 cột: Đang giặt & Biểu đồ tròn phân loại -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Section: Đang giặt (Chiếm 7 cột - đồng bộ giao diện hàng ngang tinh gọn) -->
+                <div class="lg:col-span-7">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="ph ph-washing-machine text-lg text-indigo-600"></i>
+                            <span>Đang giặt</span>
+                        </h3>
+                        <span id="laundry-badge" class="text-xs font-medium text-slate-400 tabular-nums">0 món</span>
+                    </div>
+
+                    <div class="clean-card p-2 sm:p-3">
+                        <div id="laundry-list" class="space-y-0.5 max-h-[360px] overflow-y-auto excel-scroll">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Biểu đồ tròn phân loại đồ (Chiếm 5 cột) -->
+                <div class="lg:col-span-5">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="ph ph-chart-pie-slice text-lg text-slate-700"></i>
+                            <span>Phân loại tủ đồ</span>
+                        </h3>
+                        <span class="text-xs text-slate-400">Theo danh mục</span>
+                    </div>
+
+                    <div class="clean-card p-5 flex items-center justify-center min-h-[260px]">
+                        <div class="relative w-full h-56">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: TỦ ĐỒ (WARDROBE) ==================== -->
+        <section id="tab-wardrobe" class="tab-content hidden space-y-5">
+            <!-- Thanh tìm kiếm & Bộ lọc tối giản -->
+            <div class="clean-card p-4 space-y-3">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <!-- Search Input -->
+                    <div class="relative flex-1">
+                        <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
+                        <input type="text" id="filter-search" oninput="renderWardrobeTable()" placeholder="Tìm theo tên món đồ hoặc hãng..." 
+                            class="w-full pl-10 pr-4 py-2 rounded-full bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-slate-400 outline-none text-sm transition-all">
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2">
+                        <select id="filter-status" onchange="renderWardrobeTable()" class="px-3.5 py-2 rounded-full bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700 focus:bg-white focus:border-slate-400 outline-none cursor-pointer">
+                            <option value="">Tất cả trạng thái</option>
+                        </select>
+                        <select id="filter-category" onchange="renderWardrobeTable()" class="px-3.5 py-2 rounded-full bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700 focus:bg-white focus:border-slate-400 outline-none cursor-pointer">
+                            <option value="">Tất cả phân loại</option>
+                        </select>
+                        <select id="filter-tag" onchange="renderWardrobeTable()" class="px-3.5 py-2 rounded-full bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700 focus:bg-white focus:border-slate-400 outline-none cursor-pointer">
+                            <option value="">Tất cả Tag</option>
+                        </select>
+                        <button onclick="resetFilters()" title="Xóa bộ lọc" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold flex items-center justify-center gap-1 transition-colors">
+                            <i class="ph ph-arrow-counter-clockwise"></i>
+                            <span>Đặt lại</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bảng ngang chi tiết kiểu Excel -->
+            <div>
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <span class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                        <i class="ph ph-table text-sm"></i>
+                        Danh sách chi tiết (cuộn ngang để xem đầy đủ các cột)
+                    </span>
+                    <span id="wardrobe-filter-count" class="text-xs font-semibold text-slate-600 tabular-nums">0 món</span>
+                </div>
+
+                <div class="clean-card overflow-hidden">
+                    <div class="overflow-x-auto excel-scroll">
+                        <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                            <thead>
+                                <tr class="bg-slate-50/70 text-slate-500 border-b border-slate-100 text-[11px] uppercase tracking-wider font-semibold">
+                                    <th class="py-3.5 px-3 text-center w-12">STT</th>
+                                    <th class="py-3.5 px-3 text-center">Ảnh</th>
+                                    <th class="py-3.5 px-4">Tên món đồ</th>
+                                    <th class="py-3.5 px-4">Hãng</th>
+                                    <th class="py-3.5 px-3">Phân loại</th>
+                                    <th class="py-3.5 px-3">Màu</th>
+                                    <th class="py-3.5 px-3 text-center">Size</th>
+                                    <th class="py-3.5 px-4">Trạng thái</th>
+                                    <th class="py-3.5 px-3" title="Ngày cập nhật trạng thái / Ngày giặt">Ngày</th>
+                                    <th class="py-3.5 px-3">Mùa mặc</th>
+                                    <th class="py-3.5 px-4">Tag</th>
+                                    <th class="py-3.5 px-4 text-right">Giá mua</th>
+                                    <th class="py-3.5 px-3">Ngày mua</th>
+                                    <th class="py-3.5 px-4 text-center sticky right-0 bg-slate-50/95">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wardrobe-table-body" class="divide-y divide-slate-100/80 bg-white">
+                                <!-- Rendered by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: CÀI ĐẶT (SETTINGS) ==================== -->
+        <section id="tab-settings" class="tab-content hidden space-y-6">
+            <div class="clean-card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Tùy chỉnh danh mục tủ đồ</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Thêm, đổi tên hoặc xóa các thuộc tính. Dữ liệu tự động đồng bộ toàn hệ thống.</p>
+                </div>
+                <button onclick="openResetConfirm()" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                    <i class="ph ph-arrows-clockwise"></i>
+                    <span>Khôi phục dữ liệu mẫu</span>
+                </button>
+            </div>
+
+            <!-- Sub-tabs cho các danh mục cài đặt -->
+            <div class="flex flex-wrap gap-2" id="settings-category-pills">
+                <!-- Rendered by JS -->
+            </div>
+
+            <!-- Khu vực quản lý danh mục đang chọn -->
+            <div class="clean-card p-5 sm:p-6">
+                <div class="pb-4 border-b border-slate-100">
+                    <h3 id="setting-panel-title" class="text-base font-bold text-slate-900">Quản lý Phân loại đồ</h3>
+                    <p id="setting-panel-desc" class="text-xs text-slate-500 mt-0.5">Các nhóm trang phục chính trong tủ của bạn</p>
+                </div>
+
+                <!-- Form thêm mới thuộc tính -->
+                <form id="setting-add-form" onsubmit="handleAddSetting(event)" class="mt-4 p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 flex flex-wrap items-end gap-3">
+                    <!-- Dynamic inputs rendered by JS -->
+                </form>
+
+                <!-- Danh sách các mục hiện có -->
+                <div id="setting-items-list" class="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL THÊM / SỬA MÓN ĐỒ ==================== -->
+    <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-xs">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl border border-slate-100 overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="modal-title" class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i class="ph ph-coat-hanger text-slate-700 text-xl"></i>
+                    <span>Thêm món đồ mới</span>
+                </h3>
+                <button onclick="closeItemModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors">
+                    <i class="ph-bold ph-x text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Form) -->
+            <form id="item-form" onsubmit="handleSaveItem(event)" class="p-6 overflow-y-auto space-y-4 excel-scroll">
+                <input type="hidden" id="item-id">
+
+                <!-- Ảnh & Xem trước -->
+                <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70">
+                    <img id="item-img-preview" src="https://placehold.co/150x150/F1F5F9/64748B?text=Anh+Do" alt="Preview" 
+                         onerror="this.src='https://placehold.co/150x150/F1F5F9/64748B?text=Loi+Anh'"
+                         class="w-20 h-20 rounded-full object-cover border-2 border-white shadow-xs shrink-0 bg-white">
+                    <div class="flex-1 w-full space-y-2">
+                        <label class="block text-xs font-semibold text-slate-700">Hình ảnh món đồ</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <label class="cursor-pointer px-3.5 py-2 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0">
+                                <i class="ph ph-upload-simple"></i>
+                                <span>Tải ảnh lên</span>
+                                <input type="file" id="item-img-file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                            </label>
+                            <input type="text" id="item-img-url" oninput="updateImagePreview(this.value)" placeholder="Hoặc dán URL hình ảnh..." 
+                                class="flex-1 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs focus:border-slate-400 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tên & Hãng -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên món đồ <span class="text-rose-500">*</span></label>
+                        <input type="text" id="item-name" required placeholder="VD: Áo cardigan len kem" 
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hãng / Thương hiệu</label>
+                        <select id="item-brand" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none bg-white"></select>
+                    </div>
+                </div>
+
+                <!-- Phân loại, Màu sắc, Size -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Phân loại</label>
+                        <select id="item-category" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Màu sắc</label>
+                        <select id="item-color" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Size</label>
+                        <select id="item-size" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none bg-white"></select>
+                    </div>
+                </div>
+
+                <!-- Trạng thái, Ngày cập nhật/giặt, Mùa mặc -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Trạng thái</label>
+                        <select id="item-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày (Giặt / Cập nhật)</label>
+                        <input type="date" id="item-status-date" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mùa mặc</label>
+                        <select id="item-season" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none bg-white"></select>
+                    </div>
+                </div>
+
+                <!-- Giá mua & Ngày mua -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Giá mua (VNĐ)</label>
+                        <input type="number" id="item-price" min="0" step="1000" placeholder="VD: 459000" 
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày mua</label>
+                        <input type="date" id="item-purchase-date" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-slate-400 outline-none">
+                    </div>
+                </div>
+
+                <!-- Tags (Multi-select pills) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-2">Gắn Tag</label>
+                    <div id="item-tags-selector" class="flex flex-wrap gap-2">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </form>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex justify-end gap-2.5">
+                <button type="button" onclick="closeItemModal()" class="px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-100 transition-colors">
+                    Hủy
+                </button>
+                <button type="submit" form="item-form" class="px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-all">
+                    Lưu món đồ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XEM ẢNH PHÓNG TO ==================== -->
+    <div id="image-lightbox" onclick="this.classList.add('hidden'); this.classList.remove('flex')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs cursor-zoom-out">
+        <div class="relative max-w-md w-full bg-white p-3 rounded-3xl shadow-2xl" onclick="event.stopPropagation()">
+            <img id="lightbox-img" src="" alt="Zoom" class="w-full max-h-[70vh] object-contain rounded-2xl bg-slate-50">
+            <div class="mt-3 px-2 flex items-center justify-between">
+                <p id="lightbox-caption" class="font-bold text-slate-800 text-sm"></p>
+                <button onclick="document.getElementById('image-lightbox').classList.add('hidden'); document.getElementById('image-lightbox').classList.remove('flex')" class="px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-600">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XÁC NHẬN ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-xs">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-100 text-center space-y-4">
+            <div class="w-11 h-11 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center mx-auto">
+                <i class="ph ph-warning-circle text-2xl"></i>
+            </div>
+            <div>
+                <h4 id="confirm-title" class="text-base font-bold text-slate-900">Xác nhận thao tác</h4>
+                <p id="confirm-message" class="text-xs text-slate-500 mt-1">Bạn có chắc chắn muốn thực hiện hành động này?</p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Hủy</button>
+                <button id="confirm-yes-btn" class="flex-1 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 0. GOOGLE SHEET SYNC (từ hl.js — inline ở đây để không phụ thuộc thứ tự nạp script) ====================
+        const MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbw-dWQxpXWHKnOaKkiGz_h6ccocAZwkLWLGt-UxBVQIKWjo3SatURIgk8hDnyHsrDg6/exec';
+        const MYCLOSET_SYNC_TOKEN = '52d49c74e2fd55ad1f5fe29bf936289'; // phải KHỚP với SECRET_TOKEN trong Code.gs
+
+        // Kéo dữ liệu mới nhất từ Google Sheet về (GET)
+        async function syncFromSheet() {
+            if (!MYCLOSET_SYNC_URL) return null;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 15000);
+            try {
+                const url = MYCLOSET_SYNC_URL + (MYCLOSET_SYNC_TOKEN ? ('?token=' + encodeURIComponent(MYCLOSET_SYNC_TOKEN)) : '');
+                const res = await fetch(url, { method: 'GET', signal: controller.signal });
+                const json = await res.json();
+                if (json && json.ok && json.data) return json.data;
+                console.warn('Sync GET từ Sheet bị từ chối:', (json && json.error) || 'không rõ');
+            } catch (err) {
+                console.warn('Không tải được dữ liệu từ Sheet:', err);
+            } finally {
+                clearTimeout(timer);
+            }
+            return null;
+        }
+
+        // Đẩy dữ liệu hiện tại lên Google Sheet (POST — text/plain để tránh CORS preflight)
+        async function syncToSheet({ items, settings }) {
+            if (!MYCLOSET_SYNC_URL) return false;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 15000);
+            try {
+                const res = await fetch(MYCLOSET_SYNC_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        token: MYCLOSET_SYNC_TOKEN,
+                        items: items || [],
+                        settings: settings || null,
+                        updatedAt: new Date().toISOString()
+                    })
+                });
+                const json = await res.json();
+                return Boolean(json && json.ok);
+            } catch (err) {
+                console.warn('Không đẩy được dữ liệu lên Sheet:', err);
+                return false;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // ==================== 1. DỮ LIỆU MẪU & CẤU HÌNH KHỞI TẠO ====================
+        const STORAGE_KEY = 'mycloset_wardrobe_minimal_v2';
+
+        const defaultSettings = {
+            categories: ['Áo', 'Váy', 'Quần', 'Giày', 'Áo khoác', 'Túi xách', 'Phụ kiện'],
+            tags: ['Đi làm', 'Đi chơi', 'Basic', 'Yêu thích', 'Thu Đông', 'Mùa Hè', 'Tiệc tùng'],
+            brands: [
+                { name: 'Uniqlo', logo: '🟥' },
+                { name: 'Routine', logo: '🌿' },
+                { name: 'Charles & Keith', logo: '👜' },
+                { name: 'Zara', logo: '🖤' },
+                { name: 'H&M', logo: '🔴' },
+                { name: 'Nike', logo: '✔️' },
+                { name: 'Local Brand VN', logo: '🌸' }
+            ],
+            colors: [
+                { name: 'Kem', hex: '#F5F0E6' },
+                { name: 'Xanh mint', hex: '#A7F3D0' },
+                { name: 'Lavender', hex: '#DDD6FE' },
+                { name: 'Trắng', hex: '#FFFFFF' },
+                { name: 'Đen', hex: '#1E293B' },
+                { name: 'Xanh Denim', hex: '#93C5FD' },
+                { name: 'Be', hex: '#E7DCCB' }
+            ],
+            sizes: ['XS', 'S', 'M', 'L', 'XL', 'Freesize', '36', '37', '38', '39'],
+            statuses: [
+                { name: 'Trong tủ', color: 'emerald' },
+                { name: 'Đang giặt', color: 'indigo' },
+                { name: 'Đã mang đi', color: 'slate' },
+                { name: 'Mang đi sửa', color: 'amber' }
+            ],
+            seasons: ['Bốn mùa', 'Mùa Xuân', 'Mùa Hạ', 'Mùa Thu', 'Mùa Đông']
+        };
+
+        // Dữ liệu mẫu bao gồm chính xác các món trong ảnh minh họa + bổ sung phong phú
+        const defaultItems = [
+            {
+                id: 'item_1',
+                name: 'Áo cardigan len kem',
+                image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=300&q=80',
+                brand: 'Uniqlo',
+                category: 'Áo',
+                color: 'Kem',
+                size: 'M',
+                status: 'Trong tủ',
+                statusDate: '2026-10-18',
+                season: 'Mùa Thu',
+                tags: ['Đi làm', 'Basic', 'Thu Đông'],
+                price: 459000,
+                purchaseDate: '2026-10-18'
+            },
+            {
+                id: 'item_2',
+                name: 'Chân váy xếp ly xanh mint',
+                image: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=300&q=80',
+                brand: 'Routine',
+                category: 'Váy',
+                color: 'Xanh mint',
+                size: 'S',
+                status: 'Đang giặt',
+                statusDate: '2026-12-09',
+                season: 'Mùa Hạ',
+                tags: ['Đi chơi', 'Yêu thích'],
+                price: 389000,
+                purchaseDate: '2026-08-02'
+            },
+            {
+                id: 'item_3',
+                name: 'Bốt cổ ngắn lavender',
+                image: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=300&q=80',
+                brand: 'Charles & Keith',
+                category: 'Giày',
+                color: 'Lavender',
+                size: '37',
+                status: 'Đã mang đi',
+                statusDate: '2026-12-05',
+                season: 'Mùa Đông',
+                tags: ['Đi chơi', 'Tiệc tùng'],
+                price: 1290000,
+                purchaseDate: '2025-11-23'
+            },
+            {
+                id: 'item_4',
+                name: 'Quần Jeans ống suông cạp cao',
+                image: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=300&q=80',
+                brand: 'Uniqlo',
+                category: 'Quần',
+                color: 'Xanh Denim',
+                size: 'M',
+                status: 'Đang giặt',
+                statusDate: '2026-12-10',
+                season: 'Bốn mùa',
+                tags: ['Basic', 'Đi làm'],
+                price: 780000,
+                purchaseDate: '2026-09-14'
+            },
+            {
+                id: 'item_5',
+                name: 'Áo sơ mi lụa trắng tối giản',
+                image: 'https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=300&q=80',
+                brand: 'Zara',
+                category: 'Áo',
+                color: 'Trắng',
+                size: 'S',
+                status: 'Trong tủ',
+                statusDate: '2026-10-01',
+                season: 'Bốn mùa',
+                tags: ['Đi làm', 'Basic'],
+                price: 690000,
+                purchaseDate: '2026-07-20'
+            },
+            {
+                id: 'item_6',
+                name: 'Túi đeo vai dáng baguette đen',
+                image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=300&q=80',
+                brand: 'Charles & Keith',
+                category: 'Túi xách',
+                color: 'Đen',
+                size: 'Freesize',
+                status: 'Trong tủ',
+                statusDate: '2026-06-15',
+                season: 'Bốn mùa',
+                tags: ['Đi chơi', 'Yêu thích'],
+                price: 1450000,
+                purchaseDate: '2026-06-15'
+            }
+        ];
+
+        let appData = {
+            settings: JSON.parse(JSON.stringify(defaultSettings)),
+            items: JSON.parse(JSON.stringify(defaultItems))
+        };
+
+        let activeSettingTab = 'categories';
+        let categoryChartInstance = null;
+        let pendingConfirmCallback = null;
+
+        // ==================== 2. LƯU TRỮ LOCALSTORAGE ====================
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.settings && parsed.items) {
+                        appData = {
+                            settings: normalizeSettings(parsed.settings),
+                            items: Array.isArray(parsed.items) ? parsed.items : appData.items
+                        };
+                    }
+                }
+                // KHÔNG auto-saveData() ở đây: tránh thiết bị mới (localStorage trống) đẩy data MẪU
+                // lên Sheet và đè mất dữ liệu thật. Chỉ đẩy khi người dùng thực sự sửa/sáng tạo dữ liệu.
+            } catch (e) {
+                console.error('Lỗi đọc dữ liệu:', e);
+            }
+        }
+        // Trạng thái khởi động: đã connect được Sheet chưa, Sheet đã có dữ liệu thật chưa
+        let bootState = { fetched: false, hadData: false };
+
+        // Dữ liệu local còn y hệt data mẫu (chưa phải của người dùng) thì KHÔNG được phép đẩy lên Sheet
+        function isSampleOnly() {
+            try {
+                return JSON.stringify(appData.settings) === JSON.stringify(defaultSettings)
+                    && JSON.stringify(appData.items) === JSON.stringify(defaultItems);
+            } catch (e) { return false; }
+        }
+
+        // Chỉ push lên Sheet khi: khởi động đã connect được Sheet,
+        // VÀ (Sheet đã có dữ liệu thật HOẶC người dùng đã tạo/sửa dữ liệu của mình)
+        function canPushToSheet() {
+            return bootState.fetched && (bootState.hadData || !isSampleOnly());
+        }
+
+        // Chuỗi Promise để các push sync chạy tuần tự (không chồng chéo)
+        let syncChain = Promise.resolve();
+
+        // Chuẩn hóa cài đặt: bắt đầu từ bản sao defaultSettings, chỉ giữ giá trị remote/local hợp lệ
+        function normalizeSettings(s) {
+            const out = JSON.parse(JSON.stringify(defaultSettings));
+            if (!s || typeof s !== 'object') return out;
+            ['brands', 'colors', 'statuses'].forEach(key => {
+                if (Array.isArray(s[key])) {
+                    out[key] = s[key].filter(v => v && typeof v === 'object' && typeof v.name === 'string' && v.name.trim().length > 0);
+                }
+            });
+            ['categories', 'tags', 'sizes', 'seasons'].forEach(key => {
+                if (Array.isArray(s[key])) {
+                    out[key] = s[key].filter(v => typeof v === 'string' && v.trim().length > 0);
+                }
+            });
+            return out;
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                showToast('Bộ nhớ trình duyệt đã đầy, hãy giảm bớt ảnh tải lên.', 'error');
+            }
+
+            if (typeof syncToSheet !== 'function') return;
+            if (!canPushToSheet()) {
+                showToast('Lưu cục bộ — chưa đồng bộ lên Google Sheet', 'info');
+                return;
+            }
+            syncChain = syncChain.then(() => syncToSheet({
+                items: appData.items,
+                settings: appData.settings
+            })).then((ok) => {
+                if (!ok) showToast('Đã lưu local, nhưng chưa sync được lên Google Sheet', 'error');
+            });
+        }
+
+        // ==================== 3. TIỆN ÍCH ĐỊNH DẠNG & UI ====================
+        function esc(v) {
+            if (v === null || v === undefined) return '';
+            return String(v)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escJs(v) {
+            if (v === null || v === undefined) return '';
+            return String(v)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '\\"')
+                .replace(/\n/g, '\\n')
+                .replace(/\r/g, '\\r')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN').format(amount || 0) + ' đ';
+        }
+
+        function formatDateVN(dateStr) {
+            if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '—';
+            const parts = dateStr.split('-');
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-slate-900 text-white',
+                info: 'bg-indigo-600 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+            toast.className = `${styles[type] || styles.success} px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-semibold pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="ph-fill ph-check-circle text-base"></i>`;
+            const toastMessage = document.createElement('span');
+            toastMessage.textContent = message;
+            toast.appendChild(toastMessage);
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Màu pill trạng thái tinh tế chuẩn ảnh mẫu
+        function getStatusPillClasses(statusName) {
+            const found = appData.settings.statuses.find(s => s.name === statusName);
+            const color = found ? found.color : 'slate';
+            const map = {
+                emerald: 'bg-[#ECFDF5] text-[#15803D]', // Xanh mint dịu như "Trong tủ"
+                indigo: 'bg-[#EEF2FF] text-[#4338CA]',  // Xanh tím pastel như "Đang giặt"
+                slate: 'bg-[#F1F5F9] text-[#475569]',   // Xám nhạt như "Đã mang đi"
+                amber: 'bg-[#FFFBEB] text-[#B45309]',   // Vàng kem nhạt
+                pink: 'bg-[#FDF2F8] text-[#BE185D]'     // Hồng phấn nhạt
+            };
+            return map[color] || map.slate;
+        }
+
+        function openLightbox(src, caption) {
+            const box = document.getElementById('image-lightbox');
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox-caption').textContent = caption;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+        }
+
+        // ==================== 4. ĐIỀU HƯỚNG TAB ====================
+        function switchTab(tabName) {
+            ['overview', 'wardrobe', 'settings'].forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    section.classList.add('hidden');
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            if (tabName === 'overview') renderOverview();
+            if (tabName === 'wardrobe') {
+                populateFilterDropdowns();
+                renderWardrobeTable();
+            }
+            if (tabName === 'settings') renderSettings();
+        }
+
+        // ==================== 5. RENDER TAB TỔNG QUAN (OVERVIEW) ====================
+        function renderOverview() {
+            const items = appData.items;
+            const totalCount = items.length;
+            const inClosetCount = items.filter(i => i.status === 'Trong tủ').length;
+            const laundryItems = items.filter(i => i.status === 'Đang giặt');
+            const totalValue = items.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
+
+            document.getElementById('kpi-total').textContent = `${totalCount} món`;
+            document.getElementById('kpi-total-value').textContent = `Tổng giá trị: ${formatCurrency(totalValue)}`;
+            document.getElementById('kpi-in-closet').textContent = `${inClosetCount} món`;
+            document.getElementById('kpi-laundry').textContent = `${laundryItems.length} món`;
+            document.getElementById('nav-badge-count').textContent = totalCount;
+            document.getElementById('laundry-badge').textContent = `${laundryItems.length} món`;
+
+            // 1. Render Danh sách Món mới mua (Layout hàng ngang tối giản như ảnh mẫu)
+            const recentList = document.getElementById('recent-purchases-list');
+            const sortedByPurchase = [...items]
+                .sort((a, b) => (b.purchaseDate || '').localeCompare(a.purchaseDate || ''))
+                .slice(0, 5);
+
+            if (sortedByPurchase.length === 0) {
+                recentList.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Chưa có món đồ nào trong tủ.</p>`;
+            } else {
+                recentList.innerHTML = sortedByPurchase.map(item => `
+                    <div class="flex items-center justify-between gap-3.5 px-3.5 py-3 rounded-2xl hover:bg-slate-50/90 transition-colors">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <img src="${esc(item.image)}" alt="${esc(item.name)}"
+                                 onerror="this.src='https://placehold.co/100x100/F1F5F9/64748B?text=Do'"
+                                 onclick="openLightbox('${escJs(item.image)}', '${escJs(item.name)}')"
+                                 class="w-11 h-11 rounded-full object-cover bg-slate-100 ring-1 ring-slate-200/70 shrink-0 cursor-zoom-in">
+                            <div class="min-w-0">
+                                <h4 class="text-sm font-bold text-slate-900 truncate">${esc(item.name)}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5 truncate tabular-nums">
+                                    ${esc(item.brand || 'Khác')} &middot; ${formatDateVN(item.purchaseDate)} &middot; ${formatCurrency(item.price)}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold shrink-0 ${getStatusPillClasses(item.status)}">
+                            ${esc(item.status)}
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            // 2. Render Danh sách Đang giặt (Cùng ngôn ngữ thiết kế hàng ngang + nút đổi nhanh trạng thái)
+            const laundryList = document.getElementById('laundry-list');
+            if (laundryItems.length === 0) {
+                laundryList.innerHTML = `
+                    <div class="py-10 text-center">
+                        <p class="text-sm font-semibold text-slate-600">Không có món nào đang giặt</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Tất cả quần áo đều đang sạch sẽ trong tủ.</p>
+                    </div>
+                `;
+            } else {
+                laundryList.innerHTML = laundryItems.map(item => `
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl hover:bg-slate-50/90 transition-colors">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <img src="${esc(item.image)}" alt="${esc(item.name)}"
+                                 onerror="this.src='https://placehold.co/100x100/EEF2FF/4338CA?text=Do'"
+                                 onclick="openLightbox('${escJs(item.image)}', '${escJs(item.name)}')"
+                                 class="w-11 h-11 rounded-full object-cover bg-slate-100 ring-1 ring-slate-200/70 shrink-0 cursor-zoom-in">
+                            <div class="min-w-0">
+                                <h4 class="text-sm font-bold text-slate-900 truncate">${esc(item.name)}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5 truncate tabular-nums">
+                                    ${esc(item.brand || 'Khác')} &middot; Giặt ngày ${formatDateVN(item.statusDate)}
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="quickMoveToCloset('${escJs(item.id)}')" title="Chuyển trạng thái sang Trong tủ"
+                            class="px-3 py-1.5 rounded-full bg-[#ECFDF5] hover:bg-emerald-600 text-[#15803D] hover:text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer">
+                            <i class="ph-bold ph-check"></i>
+                            <span>Cất tủ</span>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            // 3. Render Biểu đồ tròn phân loại
+            renderCategoryChart();
+        }
+
+        function quickMoveToCloset(itemId) {
+            const item = appData.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.status = 'Trong tủ';
+            item.statusDate = getTodayISO();
+            saveData();
+            renderOverview();
+            showToast(`Đã cất "${item.name}" vào tủ`, 'success');
+        }
+
+        function renderCategoryChart() {
+            if (typeof Chart === 'undefined') return;
+            const chartCanvas = document.getElementById('categoryChart');
+            if (!chartCanvas) return;
+            const ctx = chartCanvas.getContext('2d');
+            const counts = {};
+            appData.items.forEach(item => {
+                const cat = item.category || 'Khác';
+                counts[cat] = (counts[cat] || 0) + 1;
+            });
+
+            const labels = Object.keys(counts);
+            const dataValues = Object.values(counts);
+
+            // Bảng màu pastel tinh tế đồng bộ giao diện
+            const softPalette = [
+                '#A7F3D0', // Mint
+                '#C7D2FE', // Periwinkle
+                '#FDE68A', // Cream Amber
+                '#FBCFE8', // Soft Pink
+                '#BAE6FD', // Soft Sky
+                '#DDD6FE', // Lavender
+                '#FED7AA'  // Soft Peach
+            ];
+
+            if (categoryChartInstance) {
+                categoryChartInstance.destroy();
+            }
+
+            categoryChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels.length ? labels : ['Trống'],
+                    datasets: [{
+                        data: dataValues.length ? dataValues : [1],
+                        backgroundColor: labels.length ? softPalette : ['#F1F5F9'],
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 14,
+                                font: {
+                                    family: '"Be Vietnam Pro", sans-serif',
+                                    size: 12,
+                                    weight: '500'
+                                },
+                                color: '#475569'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            padding: 10,
+                            cornerRadius: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    if (!labels.length) return ' 0 món';
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const val = context.parsed;
+                                    const pct = Math.round((val / total) * 100);
+                                    return ` ${context.label}: ${val} món (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== 6. RENDER TAB TỦ ĐỒ (EXCEL TABLE) ====================
+        function populateFilterDropdowns() {
+            const statusSelect = document.getElementById('filter-status');
+            const catSelect = document.getElementById('filter-category');
+            const tagSelect = document.getElementById('filter-tag');
+
+            const curStatus = statusSelect.value;
+            const curCat = catSelect.value;
+            const curTag = tagSelect.value;
+
+            statusSelect.innerHTML = `<option value="">Tất cả trạng thái</option>` + 
+                appData.settings.statuses.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+            
+            catSelect.innerHTML = `<option value="">Tất cả phân loại</option>` + 
+                appData.settings.categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+
+            tagSelect.innerHTML = `<option value="">Tất cả Tag</option>` + 
+                appData.settings.tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+
+            statusSelect.value = curStatus;
+            catSelect.value = curCat;
+            tagSelect.value = curTag;
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-category').value = '';
+            document.getElementById('filter-tag').value = '';
+            renderWardrobeTable();
+        }
+
+        function renderWardrobeTable() {
+            const search = document.getElementById('filter-search').value.toLowerCase().trim();
+            const fStatus = document.getElementById('filter-status').value;
+            const fCategory = document.getElementById('filter-category').value;
+            const fTag = document.getElementById('filter-tag').value;
+
+            const filtered = appData.items.filter(item => {
+                const matchSearch = !search || 
+                    item.name.toLowerCase().includes(search) || 
+                    (item.brand && item.brand.toLowerCase().includes(search));
+                const matchStatus = !fStatus || item.status === fStatus;
+                const matchCat = !fCategory || item.category === fCategory;
+                const matchTag = !fTag || (item.tags && item.tags.includes(fTag));
+                return matchSearch && matchStatus && matchCat && matchTag;
+            });
+
+            document.getElementById('wardrobe-filter-count').textContent = `${filtered.length} / ${appData.items.length} món`;
+            document.getElementById('nav-badge-count').textContent = appData.items.length;
+
+            const tbody = document.getElementById('wardrobe-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="14" class="py-12 text-center text-slate-400 text-xs">
+                            Không tìm thấy món đồ nào phù hợp với điều kiện lọc.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((item, index) => {
+                const brandObj = appData.settings.brands.find(b => b.name === item.brand);
+                const brandLogo = (brandObj && typeof brandObj.logo === 'string' && brandObj.logo) || '🏷️';
+                const isUrlLogo = typeof brandLogo === 'string' && (brandLogo.startsWith('http') || brandLogo.startsWith('data:'));
+                const brandLogoHtml = isUrlLogo 
+                    ? `<img src="${esc(brandLogo)}" class="w-4 h-4 rounded-full object-cover inline-block" onerror="this.style.display='none'">`
+                    : `<span class="text-sm leading-none">${esc(brandLogo)}</span>`;
+
+                const colorObj = appData.settings.colors.find(c => c.name === item.color);
+                const colorHex = (colorObj && typeof colorObj.hex === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(colorObj.hex)) ? colorObj.hex : '#CBD5E1';
+
+                const tagsHtml = (item.tags && item.tags.length)
+                    ? item.tags.map(t => `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">${esc(t)}</span>`).join(' ')
+                    : `<span class="text-slate-300 text-xs">—</span>`;
+
+                const statusOptions = appData.settings.statuses.map(s => 
+                    `<option value="${esc(s.name)}" ${s.name === item.status ? 'selected' : ''}>${esc(s.name)}</option>`
+                ).join('');
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors group">
+                        <!-- 1. STT -->
+                        <td class="py-3 px-3 text-center text-xs font-medium text-slate-400 tabular-nums">${index + 1}</td>
+                        
+                        <!-- 2. Ảnh -->
+                        <td class="py-2.5 px-3 text-center">
+                            <img src="${esc(item.image)}" alt="${esc(item.name)}" 
+                                 onerror="this.src='https://placehold.co/80x80/F1F5F9/64748B?text=Anh'"
+                                 onclick="openLightbox('${escJs(item.image)}', '${escJs(item.name)}')"
+                                 class="w-10 h-10 rounded-full object-cover mx-auto ring-1 ring-slate-200/70 cursor-zoom-in hover:scale-105 transition-transform">
+                        </td>
+
+                        <!-- 3. Tên -->
+                        <td class="py-3 px-4 font-bold text-slate-900 max-w-[220px] truncate" title="${esc(item.name)}">
+                            ${esc(item.name)}
+                        </td>
+
+                        <!-- 4. Hãng (Logo + Tên) -->
+                        <td class="py-3 px-4">
+                            <div class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                                ${brandLogoHtml}
+                                <span>${esc(item.brand || 'Khác')}</span>
+                            </div>
+                        </td>
+
+                        <!-- 5. Phân loại -->
+                        <td class="py-3 px-3 text-xs font-medium text-slate-600">
+                            ${esc(item.category)}
+                        </td>
+
+                        <!-- 6. Màu -->
+                        <td class="py-3 px-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0" style="background-color: ${colorHex}"></span>
+                                <span class="text-xs text-slate-600">${esc(item.color)}</span>
+                            </div>
+                        </td>
+
+                        <!-- 7. Size -->
+                        <td class="py-3 px-3 text-center">
+                            <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-xs text-slate-700">
+                                ${esc(item.size)}
+                            </span>
+                        </td>
+
+                        <!-- 8. Trạng thái -->
+                        <td class="py-3 px-4">
+                            <select onchange="handleInlineStatusChange('${escJs(item.id)}', this.value)" 
+                                class="px-3 py-1 rounded-full text-xs font-semibold outline-none cursor-pointer transition-colors ${getStatusPillClasses(item.status)}">
+                                ${statusOptions}
+                            </select>
+                        </td>
+
+                        <!-- 9. Ngày (Trạng thái / Giặt) -->
+                        <td class="py-3 px-3 text-xs text-slate-500 tabular-nums">
+                            ${formatDateVN(item.statusDate)}
+                        </td>
+
+                        <!-- 10. Mùa mặc -->
+                        <td class="py-3 px-3 text-xs text-slate-600">
+                            ${esc(item.season)}
+                        </td>
+
+                        <!-- 11. Tag -->
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap gap-1 max-w-[180px]">
+                                ${tagsHtml}
+                            </div>
+                        </td>
+
+                        <!-- 12. Giá mua -->
+                        <td class="py-3 px-4 text-right font-semibold text-slate-800 text-xs tabular-nums">
+                            ${formatCurrency(item.price)}
+                        </td>
+
+                        <!-- 13. Ngày mua -->
+                        <td class="py-3 px-3 text-xs text-slate-500 tabular-nums">
+                            ${formatDateVN(item.purchaseDate)}
+                        </td>
+
+                        <!-- 14. Thao tác -->
+                        <td class="py-3 px-4 text-center sticky right-0 bg-white group-hover:bg-slate-50/95">
+                            <div class="flex items-center justify-center gap-1">
+                                <button onclick="openItemModal('${escJs(item.id)}')" title="Sửa" 
+                                    class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors">
+                                    <i class="ph ph-pencil-simple text-base"></i>
+                                </button>
+                                <button onclick="confirmDeleteItem('${escJs(item.id)}')" title="Xóa" 
+                                    class="w-7 h-7 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors">
+                                    <i class="ph ph-trash text-base"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function handleInlineStatusChange(itemId, newStatus) {
+            const item = appData.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.status = newStatus;
+            item.statusDate = getTodayISO();
+            saveData();
+            renderWardrobeTable();
+            showToast(`Đã đổi "${item.name}" sang ${newStatus}`, 'info');
+        }
+
+        // ==================== 7. MODAL THÊM / SỬA MÓN ĐỒ ====================
+        // Đảm bảo select có option khớp giá trị (bổ sung tạm nếu thiếu) để giá trị gốc được giữ nguyên
+        function ensureOption(sel, value) {
+            if (value === null || value === undefined || value === '') return;
+            const has = Array.prototype.some.call(sel.options, o => o.value === String(value));
+            if (!has) {
+                const opt = document.createElement('option');
+                opt.value = String(value);
+                opt.textContent = String(value);
+                sel.appendChild(opt);
+            }
+        }
+
+        function openItemModal(itemId = null) {
+            const modal = document.getElementById('item-modal');
+            const title = document.getElementById('modal-title');
+            const form = document.getElementById('item-form');
+            form.reset();
+
+            document.getElementById('item-brand').innerHTML = appData.settings.brands.map(b => {
+                const logo = (b && typeof b.logo === 'string' && b.logo) || '🏷️';
+                return `<option value="${esc(b.name)}">${typeof logo === 'string' && logo.startsWith('http') ? '🏷️' : esc(logo)} ${esc(b.name)}</option>`;
+            }).join('');
+
+            document.getElementById('item-category').innerHTML = appData.settings.categories.map(c => 
+                `<option value="${esc(c)}">${esc(c)}</option>`
+            ).join('');
+
+            document.getElementById('item-color').innerHTML = appData.settings.colors.map(c => 
+                `<option value="${esc(c.name)}">${esc(c.name)}</option>`
+            ).join('');
+
+            document.getElementById('item-size').innerHTML = appData.settings.sizes.map(s => 
+                `<option value="${esc(s)}">${esc(s)}</option>`
+            ).join('');
+
+            document.getElementById('item-status').innerHTML = appData.settings.statuses.map(s => 
+                `<option value="${esc(s.name)}">${esc(s.name)}</option>`
+            ).join('');
+
+            document.getElementById('item-season').innerHTML = appData.settings.seasons.map(s => 
+                `<option value="${esc(s)}">${esc(s)}</option>`
+            ).join('');
+
+            const tagContainer = document.getElementById('item-tags-selector');
+            tagContainer.innerHTML = appData.settings.tags.map(tag => `
+                <label class="cursor-pointer select-none">
+                    <input type="checkbox" name="item-tags" value="${esc(tag)}" class="peer hidden">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 peer-checked:bg-slate-900 peer-checked:text-white transition-all">
+                        ${esc(tag)}
+                    </span>
+                </label>
+            `).join('');
+
+            if (itemId) {
+                const item = appData.items.find(i => i.id === itemId);
+                if (!item) return;
+                title.innerHTML = `<i class="ph ph-pencil-simple text-slate-700 text-xl"></i><span>Chỉnh sửa món đồ</span>`;
+                document.getElementById('item-id').value = item.id;
+                document.getElementById('item-name').value = item.name;
+                document.getElementById('item-img-url').value = item.image;
+                updateImagePreview(item.image);
+                ensureOption(document.getElementById('item-brand'), item.brand);
+                ensureOption(document.getElementById('item-category'), item.category);
+                ensureOption(document.getElementById('item-color'), item.color);
+                ensureOption(document.getElementById('item-size'), item.size);
+                ensureOption(document.getElementById('item-status'), item.status);
+                ensureOption(document.getElementById('item-season'), item.season);
+                document.getElementById('item-brand').value = item.brand;
+                document.getElementById('item-category').value = item.category;
+                document.getElementById('item-color').value = item.color;
+                document.getElementById('item-size').value = item.size;
+                document.getElementById('item-status').value = item.status;
+                document.getElementById('item-status-date').value = item.statusDate || getTodayISO();
+                document.getElementById('item-season').value = item.season;
+                document.getElementById('item-price').value = item.price || 0;
+                document.getElementById('item-purchase-date').value = item.purchaseDate || getTodayISO();
+
+                document.querySelectorAll('input[name="item-tags"]').forEach(cb => {
+                    cb.checked = item.tags && item.tags.includes(cb.value);
+                });
+            } else {
+                title.innerHTML = `<i class="ph ph-coat-hanger text-slate-700 text-xl"></i><span>Thêm món đồ mới</span>`;
+                document.getElementById('item-id').value = '';
+                const defaultImg = 'https://placehold.co/300x300/F1F5F9/64748B?text=MyCloset';
+                document.getElementById('item-img-url').value = '';
+                updateImagePreview(defaultImg);
+                document.getElementById('item-status-date').value = getTodayISO();
+                document.getElementById('item-purchase-date').value = getTodayISO();
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeItemModal() {
+            const modal = document.getElementById('item-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateImagePreview(url) {
+            const preview = document.getElementById('item-img-preview');
+            preview.src = url && url.trim() !== '' ? url : 'https://placehold.co/300x300/F1F5F9/64748B?text=MyCloset';
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                showToast('File tải lên không phải là hình ảnh', 'error');
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('Ảnh vượt quá 15MB — hãy chọn ảnh nhỏ hơn', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onerror = function() {
+                    showToast('Không đọc được ảnh', 'error');
+                };
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    // Nén dãi: Google Sheets giới hạn 50.000 ký tự/tô — giữ base64 dưới 45.000 ký tự
+                    const steps = [
+                        { maxDim: 400, quality: 0.8 },
+                        { maxDim: 320, quality: 0.7 },
+                        { maxDim: 240, quality: 0.6 },
+                        { maxDim: 180, quality: 0.55 }
+                    ];
+                    let compressedDataUrl = null;
+                    for (const step of steps) {
+                        let w = img.width, h = img.height;
+                        if (w > step.maxDim || h > step.maxDim) {
+                            if (w > h) { h = Math.round(h * step.maxDim / w); w = step.maxDim; }
+                            else { w = Math.round(w * step.maxDim / h); h = step.maxDim; }
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        compressedDataUrl = canvas.toDataURL('image/jpeg', step.quality);
+                        if (compressedDataUrl.length <= 45000) break;
+                    }
+                    if (!compressedDataUrl || compressedDataUrl.length > 45000) {
+                        showToast('Ảnh quá lớn dù đã nén — hãy chọn ảnh nhỏ hơn', 'error');
+                        return;
+                    }
+                    document.getElementById('item-img-url').value = compressedDataUrl;
+                    updateImagePreview(compressedDataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleSaveItem(event) {
+            event.preventDefault();
+            const id = document.getElementById('item-id').value;
+            const name = document.getElementById('item-name').value.trim();
+            if (!name) return;
+
+            const rawImg = document.getElementById('item-img-url').value.trim();
+            const image = rawImg || `https://placehold.co/300x300/F1F5F9/475569?text=${encodeURIComponent(name.substring(0, 10))}`;
+            const selectedTags = Array.from(document.querySelectorAll('input[name="item-tags"]:checked')).map(cb => cb.value);
+
+            const itemData = {
+                id: id || 'item_' + Date.now(),
+                name,
+                image,
+                brand: document.getElementById('item-brand').value,
+                category: document.getElementById('item-category').value,
+                color: document.getElementById('item-color').value,
+                size: document.getElementById('item-size').value,
+                status: document.getElementById('item-status').value,
+                statusDate: document.getElementById('item-status-date').value || getTodayISO(),
+                season: document.getElementById('item-season').value,
+                price: Number(document.getElementById('item-price').value) || 0,
+                purchaseDate: document.getElementById('item-purchase-date').value || getTodayISO(),
+                tags: selectedTags
+            };
+
+            if (id) {
+                const idx = appData.items.findIndex(i => i.id === id);
+                if (idx !== -1) {
+                    appData.items[idx] = itemData;
+                    showToast('Đã cập nhật món đồ', 'success');
+                } else {
+                    itemData.id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+                    appData.items.unshift(itemData);
+                    showToast('Món đã không còn tồn tại — đã tạo mới', 'info');
+                }
+            } else {
+                appData.items.unshift(itemData);
+                showToast('Đã thêm món đồ mới vào tủ', 'success');
+            }
+
+            saveData();
+            closeItemModal();
+            renderWardrobeTable();
+            renderOverview();
+        }
+
+        function confirmDeleteItem(itemId) {
+            const item = appData.items.find(i => i.id === itemId);
+            if (!item) return;
+            openConfirmModal(
+                'Xóa món đồ?',
+                `Bạn có chắc muốn xóa "${item.name}" khỏi tủ đồ không?`,
+                () => {
+                    appData.items = appData.items.filter(i => i.id !== itemId);
+                    saveData();
+                    renderWardrobeTable();
+                    renderOverview();
+                    showToast('Đã xóa món đồ', 'info');
+                }
+            );
+        }
+
+        // ==================== 8. TAB CÀI ĐẶT (SETTINGS) ====================
+        const settingMeta = [
+            { key: 'categories', label: 'Phân loại đồ', icon: 'ph-squares-four', desc: 'Nhóm trang phục chính (Áo, Váy, Quần, Giày...)' },
+            { key: 'tags', label: 'Tag', icon: 'ph-tag', desc: 'Thẻ gắn mục đích sử dụng (Đi làm, Đi chơi, Basic...)' },
+            { key: 'brands', label: 'Hãng', icon: 'ph-storefront', desc: 'Thương hiệu kèm biểu tượng/logo nhận diện' },
+            { key: 'colors', label: 'Màu sắc', icon: 'ph-palette', desc: 'Bảng màu quần áo kèm mã màu hiển thị' },
+            { key: 'sizes', label: 'Size', icon: 'ph-ruler', desc: 'Các kích cỡ quần áo và giày dép (S, M, L, 37...)' },
+            { key: 'statuses', label: 'Trạng thái', icon: 'ph-arrows-left-right', desc: 'Trạng thái sử dụng (Trong tủ, Đang giặt, Đã mang đi...)' },
+            { key: 'seasons', label: 'Mùa mặc', icon: 'ph-sun-horizon', desc: 'Thời điểm phù hợp trong năm (Xuân, Hạ, Thu, Đông...)' }
+        ];
+
+        function renderSettings() {
+            const pillsContainer = document.getElementById('settings-category-pills');
+            pillsContainer.innerHTML = settingMeta.map(m => {
+                const isActive = m.key === activeSettingTab;
+                return `
+                    <button onclick="selectSettingTab('${escJs(m.key)}')" 
+                        class="px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${isActive ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/70'}">
+                        <i class="ph ${m.icon} text-base"></i>
+                        <span>${m.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const currentMeta = settingMeta.find(m => m.key === activeSettingTab);
+            document.getElementById('setting-panel-title').textContent = `Quản lý ${currentMeta.label}`;
+            document.getElementById('setting-panel-desc').textContent = currentMeta.desc;
+
+            const form = document.getElementById('setting-add-form');
+            if (activeSettingTab === 'brands') {
+                form.innerHTML = `
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tên hãng mới</label>
+                        <input type="text" id="new-setting-name" required placeholder="VD: Zara, Uniqlo..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                    </div>
+                    <div class="w-full sm:w-48">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Emoji hoặc Link Logo</label>
+                        <input type="text" id="new-setting-extra" placeholder="VD: 👗 hoặc https://..." value="🏷️" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i> Thêm hãng
+                    </button>
+                `;
+            } else if (activeSettingTab === 'colors') {
+                form.innerHTML = `
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tên màu mới</label>
+                        <input type="text" id="new-setting-name" required placeholder="VD: Xanh mint, Kem..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Mã màu</label>
+                        <input type="color" id="new-setting-extra" value="#A7F3D0" class="h-9 w-14 p-1 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i> Thêm màu
+                    </button>
+                `;
+            } else if (activeSettingTab === 'statuses') {
+                form.innerHTML = `
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tên trạng thái mới</label>
+                        <input type="text" id="new-setting-name" required placeholder="VD: Giặt khô, Cho mượn..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Màu nhãn</label>
+                        <select id="new-setting-extra" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium outline-none">
+                            <option value="emerald">Xanh Mint</option>
+                            <option value="indigo">Xanh Tím</option>
+                            <option value="slate">Xám Nhạt</option>
+                            <option value="amber">Vàng Kem</option>
+                            <option value="pink">Hồng Phấn</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i> Thêm trạng thái
+                    </button>
+                `;
+            } else {
+                form.innerHTML = `
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Thêm ${currentMeta.label.toLowerCase()} mới</label>
+                        <input type="text" id="new-setting-name" required placeholder="Nhập tên giá trị mới..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                        <i class="ph-bold ph-plus"></i> Thêm mới
+                    </button>
+                `;
+            }
+
+            const listContainer = document.getElementById('setting-items-list');
+            const list = appData.settings[activeSettingTab] || [];
+
+            listContainer.innerHTML = list.map((entry, idx) => {
+                let displayHtml = '';
+                if (activeSettingTab === 'brands') {
+                    const logo = (entry && typeof entry.logo === 'string' && entry.logo) || '🏷️';
+                    const isUrl = typeof logo === 'string' && logo.startsWith('http');
+                    const icon = isUrl ? `<img src="${esc(logo)}" class="w-5 h-5 rounded-full object-cover">` : `<span class="text-base">${esc(logo)}</span>`;
+                    displayHtml = `<div class="flex items-center gap-2">${icon}<span class="font-semibold text-slate-800 text-sm">${esc(entry.name)}</span></div>`;
+                } else if (activeSettingTab === 'colors') {
+                    const hex = (entry && typeof entry.hex === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(entry.hex)) ? entry.hex : '#CBD5E1';
+                    displayHtml = `<div class="flex items-center gap-2.5"><span class="w-5 h-5 rounded-full border border-slate-300" style="background:${esc(hex)}"></span><span class="font-semibold text-slate-800 text-sm">${esc(entry.name)}</span></div>`;
+                } else if (activeSettingTab === 'statuses') {
+                    displayHtml = `<span class="px-3 py-1 rounded-full text-xs font-semibold ${getStatusPillClasses(entry.name)}">${esc(entry.name)}</span>`;
+                } else {
+                    displayHtml = `<span class="font-semibold text-slate-800 text-sm">${esc(entry)}</span>`;
+                }
+
+                const isProtected = activeSettingTab === 'statuses' && (entry.name === 'Trong tủ' || entry.name === 'Đang giặt');
+
+                return `
+                    <div class="px-3.5 py-2.5 rounded-2xl bg-slate-50/70 border border-slate-200/60 flex items-center justify-between gap-2 hover:bg-white transition-all">
+                        ${displayHtml}
+                        <div class="flex items-center gap-0.5">
+                            <button onclick="editSettingItem('${escJs(idx)}')" title="Đổi tên" class="w-7 h-7 rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center">
+                                <i class="ph ph-pencil-simple"></i>
+                            </button>
+                            ${!isProtected ? `
+                                <button onclick="deleteSettingItem('${escJs(idx)}')" title="Xóa" class="w-7 h-7 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">
+                                    <i class="ph ph-trash"></i>
+                                </button>
+                            ` : `<span title="Mặc định" class="w-7 h-7 flex items-center justify-center text-slate-300"><i class="ph ph-lock-simple text-xs"></i></span>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectSettingTab(key) {
+            activeSettingTab = key;
+            renderSettings();
+        }
+
+        function handleAddSetting(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('new-setting-name');
+            const extraInput = document.getElementById('new-setting-extra');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const list = appData.settings[activeSettingTab];
+
+            if (activeSettingTab === 'brands') {
+                if (list.some(b => b.name.toLowerCase() === name.toLowerCase())) {
+                    showToast('Hãng này đã tồn tại', 'error'); return;
+                }
+                list.push({ name, logo: (extraInput.value.trim() || '🏷️') });
+            } else if (activeSettingTab === 'colors') {
+                if (list.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                    showToast('Màu này đã tồn tại', 'error'); return;
+                }
+                list.push({ name, hex: extraInput.value || '#CBD5E1' });
+            } else if (activeSettingTab === 'statuses') {
+                if (list.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+                    showToast('Trạng thái này đã tồn tại', 'error'); return;
+                }
+                list.push({ name, color: extraInput.value || 'slate' });
+            } else {
+                if (activeSettingTab === 'tags' && name.includes('|')) {
+                    showToast('Tag không được chứa ký tự |', 'error'); return;
+                }
+                if (list.some(item => item.toLowerCase() === name.toLowerCase())) {
+                    showToast('Mục này đã tồn tại', 'error'); return;
+                }
+                list.push(name);
+            }
+
+            saveData();
+            renderSettings();
+            showToast(`Đã thêm "${name}"`, 'success');
+        }
+
+        function editSettingItem(index) {
+            const list = appData.settings[activeSettingTab];
+            const current = list[index];
+            const oldName = typeof current === 'object' ? current.name : current;
+
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = 'Đổi tên mục';
+            const messageEl = document.getElementById('confirm-message');
+            messageEl.innerHTML = '';
+            const editInput = document.createElement('input');
+            editInput.type = 'text';
+            editInput.id = 'inline-edit-setting-input';
+            editInput.className = 'w-full mt-2 px-3.5 py-2 rounded-xl border border-slate-300 text-slate-900 font-semibold text-sm outline-none focus:border-slate-500';
+            editInput.value = oldName;
+            editInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const yesBtn = document.getElementById('confirm-yes-btn');
+                    if (yesBtn) yesBtn.click();
+                }
+            });
+            messageEl.appendChild(editInput);
+            
+            pendingConfirmCallback = () => {
+                const newVal = document.getElementById('inline-edit-setting-input').value.trim();
+                if (!newVal || newVal === oldName) return;
+
+                if (typeof current === 'object') {
+                    current.name = newVal;
+                } else {
+                    list[index] = newVal;
+                }
+
+                appData.items.forEach(item => {
+                    if (activeSettingTab === 'categories' && item.category === oldName) item.category = newVal;
+                    if (activeSettingTab === 'brands' && item.brand === oldName) item.brand = newVal;
+                    if (activeSettingTab === 'colors' && item.color === oldName) item.color = newVal;
+                    if (activeSettingTab === 'sizes' && item.size === oldName) item.size = newVal;
+                    if (activeSettingTab === 'statuses' && item.status === oldName) item.status = newVal;
+                    if (activeSettingTab === 'seasons' && item.season === oldName) item.season = newVal;
+                    if (activeSettingTab === 'tags' && item.tags) {
+                        item.tags = item.tags.map(t => t === oldName ? newVal : t);
+                    }
+                });
+
+                saveData();
+                renderSettings();
+                showToast(`Đã đổi tên thành "${newVal}"`, 'success');
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('inline-edit-setting-input')?.focus(), 50);
+        }
+
+        function deleteSettingItem(index) {
+            const list = appData.settings[activeSettingTab];
+            const item = list[index];
+            const label = typeof item === 'object' ? item.name : item;
+
+            openConfirmModal(
+                'Xóa mục cài đặt?',
+                `Bạn có chắc muốn xóa "${label}" khỏi danh sách không?`,
+                () => {
+                    list.splice(index, 1);
+                    saveData();
+                    renderSettings();
+                    showToast(`Đã xóa "${label}"`, 'info');
+                }
+            );
+        }
+
+        // ==================== 9. MODAL XÁC NHẬN & RESET ====================
+        function openConfirmModal(title, message, onYes) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onYes;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        function openResetConfirm() {
+            openConfirmModal(
+                'Khôi phục dữ liệu mẫu?',
+                'Toàn bộ tủ đồ và cài đặt hiện tại sẽ được đưa về dữ liệu mẫu ban đầu. Thao tác này cũng ghi đè dữ liệu trên Google Sheet của TẤT CẢ thiết bị.',
+                () => {
+                    appData = {
+                        settings: JSON.parse(JSON.stringify(defaultSettings)),
+                        items: JSON.parse(JSON.stringify(defaultItems))
+                    };
+                    saveData();
+                    renderSettings();
+                    renderOverview();
+                    showToast('Đã khôi phục dữ liệu mẫu', 'success');
+                }
+            );
+        }
+
+        // ==================== KHỞI CHẠY ====================
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadData();
+
+            // Render dữ liệu local TRƯỚC — không chặn UI chờ fetch remote
+            switchTab('overview');
+
+            // Kéo dữ liệu từ Google Sheet (Sheet là nguồn sự thật) — render lại sau khi áp dụng
+            if (typeof syncFromSheet === 'function') {
+                try {
+                    const remote = await syncFromSheet();
+                    bootState.fetched = remote !== null;
+                    bootState.hadData = !!(remote && Array.isArray(remote.items) && remote.items.length > 0);
+                    if (bootState.hadData) {
+                        appData = {
+                            ...appData,
+                            items: (Array.isArray(remote.items) && remote.items.length > 0) ? remote.items : appData.items,
+                            settings: remote.settings ? normalizeSettings(remote.settings) : appData.settings
+                        };
+                        try {
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                        } catch (err) {}
+                    }
+                } catch (err) {
+                    bootState.fetched = false;
+                }
+            }
+
+            // Render lại sau khi áp dụng dữ liệu remote (nếu có)
+            switchTab('overview');
+            populateFilterDropdowns();
+            renderWardrobeTable();
+            renderSettings();
+        });
+    </script>
+</body>
+</html>
