@@ -1228,7 +1228,7 @@
                         <!-- 8. Trạng thái -->
                         <td class="py-3 px-3">
                             <select onchange="handleInlineStatusChange('${escJs(item.id)}', this.value)" 
-                                class="px-3 py-1 rounded-full text-xs font-semibold outline-none cursor-pointer transition-colors ${getStatusPillClasses(item.status)}">
+                                class="px-2.5 py-1 rounded-full text-xs font-semibold outline-none cursor-pointer transition-colors max-w-[92px] ${getStatusPillClasses(item.status)}">
                                 ${statusOptions}
                             </select>
                         </td>
