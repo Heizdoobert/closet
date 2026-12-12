@@ -542,10 +542,44 @@
         }
 
         // Đẩy dữ liệu hiện tại lên Google Sheet (POST — text/plain để tránh CORS preflight)
+        // + CHẶN F5/đóng trang khi đang push (tránh mất dữ liệu) + phản hồi trạng thái rõ ràng
+        let syncWarnHandler = null;
+        let lastSyncResult = null; // { ok: boolean, at: epochMs }
+        function setSyncStatus() {
+            const el = document.getElementById('sync-status-line');
+            if (!el) return;
+            if (!lastSyncResult) return;
+            const t = new Date(lastSyncResult.at).toLocaleTimeString('vi-VN');
+            if (lastSyncResult.ok) {
+                el.textContent = '✓ Đồng bộ thành công lúc ' + t;
+                el.className = 'text-xs font-semibold text-emerald-600';
+            } else {
+                el.textContent = '✗ Đồng bộ thất bại lúc ' + t + ' — dữ liệu vẫn còn local, thử lưu lại 1 lần nữa';
+                el.className = 'text-xs font-semibold text-red-600';
+            }
+        }
+        function syncBusy(on) {
+            if (on && !syncWarnHandler) {
+                syncWarnHandler = (e) => { e.preventDefault(); e.returnValue = ''; return ''; };
+                window.addEventListener('beforeunload', syncWarnHandler);
+            } else if (!on && syncWarnHandler) {
+                window.removeEventListener('beforeunload', syncWarnHandler);
+                syncWarnHandler = null;
+            }
+            const el = document.getElementById('sync-status-line');
+            if (el && on) {
+                el.textContent = 'Đang đồng bộ lên Google Sheet… (vui lòng đừng đóng/tải lại trang trong lúc này)';
+                el.className = 'text-xs font-semibold text-blue-600 animate-pulse';
+            } else if (el && !on) {
+                setSyncStatus();
+            }
+        }
         async function syncToSheet({ items, settings }) {
             if (!MYCLOSET_SYNC_URL) return false;
+            syncBusy(true);
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 15000);
+            const timer = setTimeout(() => controller.abort(), 25000); // cold-start Apps Script có thể >15s
+            let ok = false;
             try {
                 const res = await fetch(MYCLOSET_SYNC_URL, {
                     method: 'POST',
@@ -559,13 +593,15 @@
                     })
                 });
                 const json = await res.json();
-                return Boolean(json && json.ok);
+                ok = Boolean(json && json.ok);
             } catch (err) {
                 console.warn('Không đẩy được dữ liệu lên Sheet:', err);
-                return false;
             } finally {
                 clearTimeout(timer);
+                lastSyncResult = { ok: ok, at: Date.now() };
+                syncBusy(false);
             }
+            return ok;
         }
 
         // ==================== 1. DỮ LIỆU MẪU & CẤU HÌNH KHỞI TẠO ====================
@@ -779,6 +815,7 @@
                 settings: appData.settings
             })).then((ok) => {
                 if (!ok) showToast('Đã lưu local, nhưng chưa sync được lên Google Sheet', 'error');
+                else showToast('Đã lưu & đồng bộ lên Google Sheet ✓', 'success');
             });
         }
 
@@ -1530,9 +1567,14 @@
                 form.querySelector('#sync-url-input').value = MYCLOSET_SYNC_URL;
                 form.querySelector('#sync-token-input').value = MYCLOSET_SYNC_TOKEN;
                 // Dòng trạng thái luôn gán bằng textContent (an toàn, không innerHTML)
-                document.getElementById('sync-status-line').textContent = syncConfigured()
+                const _sl = document.getElementById('sync-status-line');
+                _sl.textContent = syncConfigured()
                     ? 'Cấu hình hiện tại: ĐÃ CẤU HÌNH — URL: ' + MYCLOSET_SYNC_URL
                     : 'Cấu hình hiện tại: CHƯA CẤU HÌNH — app đang chạy chế độ local';
+                if (lastSyncResult) {
+                    const _t = new Date(lastSyncResult.at).toLocaleTimeString('vi-VN');
+                    _sl.textContent += '  ·  ' + (lastSyncResult.ok ? '✓ sync OK lúc ' : '✗ sync lỗi lúc ') + _t;
+                }
                 return;
             }
             if (activeSettingTab === 'brands') {
