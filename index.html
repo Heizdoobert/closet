@@ -103,7 +103,7 @@
                     </div>
 
                     <!-- Nút thêm nhanh trên mobile -->
-                    <button onclick="openItemModal()" class="sm:hidden px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5">
+                    <button onclick="openItemModal()" class="sm:hidden px-4 py-2 min-h-[44px] rounded-full bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5">
                         <i class="ph-bold ph-plus"></i>
                         <span>Thêm món</span>
                     </button>
@@ -111,23 +111,23 @@
 
                 <!-- Navigation Tabs -->
                 <nav class="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/50 w-full sm:w-auto justify-center">
-                    <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-slate-900 shadow-xs">
+                    <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] whitespace-nowrap rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 bg-white text-slate-900 shadow-xs">
                         <i class="ph ph-sparkle text-base"></i>
                         <span>Tổng quan</span>
                     </button>
-                    <button onclick="switchTab('wardrobe')" id="nav-wardrobe" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-900">
+                    <button onclick="switchTab('wardrobe')" id="nav-wardrobe" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] whitespace-nowrap rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-900">
                         <i class="ph ph-t-shirt text-base"></i>
                         <span>Tủ đồ</span>
                         <span id="nav-badge-count" class="ml-0.5 px-1.5 py-0.2 text-[11px] rounded-full bg-slate-200/80 text-slate-700 tabular-nums">0</span>
                     </button>
-                    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-900">
+                    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] whitespace-nowrap rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-900">
                         <i class="ph ph-sliders-horizontal text-base"></i>
                         <span>Cài đặt</span>
                     </button>
                 </nav>
 
                 <!-- Nút thêm món trên desktop -->
-                <button onclick="openItemModal()" class="hidden sm:flex px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold items-center gap-1.5 transition-all shadow-xs active:scale-95">
+                <button onclick="openItemModal()" class="hidden sm:flex px-4 py-2.5 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold items-center gap-1.5 transition-all shadow-xs active:scale-95">
                     <i class="ph-bold ph-plus text-sm"></i>
                     <span>Thêm món mới</span>
                 </button>
@@ -1227,11 +1227,11 @@
                         <td class="py-3 px-4 text-center sticky right-0 bg-white group-hover:bg-slate-50/95">
                             <div class="flex items-center justify-center gap-1">
                                 <button onclick="openItemModal('${escJs(item.id)}')" title="Sửa" 
-                                    class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors">
+                                    class="w-11 h-11 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors">
                                     <i class="ph ph-pencil-simple text-base"></i>
                                 </button>
                                 <button onclick="confirmDeleteItem('${escJs(item.id)}')" title="Xóa" 
-                                    class="w-7 h-7 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors">
+                                    class="w-11 h-11 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors">
                                     <i class="ph ph-trash text-base"></i>
                                 </button>
                             </div>
@@ -1517,10 +1517,10 @@
                             <input type="text" id="sync-token-input" placeholder="trùng với SECRET_TOKEN trong Code.gs" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
                         </div>
                         <div class="flex items-center gap-2.5">
-                            <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                            <button type="submit" class="px-4 py-2.5 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
                                 <i class="ph-bold ph-cloud-arrow-up"></i> Lưu cấu hình
                             </button>
-                            <button type="button" onclick="clearSyncConfig()" class="px-4 py-2 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold text-xs flex items-center gap-1.5">
+                            <button type="button" onclick="clearSyncConfig()" class="px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold text-xs flex items-center gap-1.5">
                                 <i class="ph ph-trash"></i> Xóa cấu hình
                             </button>
                         </div>
@@ -1545,7 +1545,7 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Emoji hoặc Link Logo</label>
                         <input type="text" id="new-setting-extra" placeholder="VD: 👗 hoặc https://..." value="🏷️" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
                     </div>
-                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                    <button type="submit" class="px-4 py-2.5 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
                         <i class="ph-bold ph-plus"></i> Thêm hãng
                     </button>
                 `;
@@ -1559,7 +1559,7 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Mã màu</label>
                         <input type="color" id="new-setting-extra" value="#A7F3D0" class="h-9 w-14 p-1 rounded-xl bg-white border border-slate-200 cursor-pointer">
                     </div>
-                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                    <button type="submit" class="px-4 py-2.5 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
                         <i class="ph-bold ph-plus"></i> Thêm màu
                     </button>
                 `;
@@ -1579,7 +1579,7 @@
                             <option value="pink">Hồng Phấn</option>
                         </select>
                     </div>
-                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                    <button type="submit" class="px-4 py-2.5 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
                         <i class="ph-bold ph-plus"></i> Thêm trạng thái
                     </button>
                 `;
@@ -1589,7 +1589,7 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Thêm ${currentMeta.label.toLowerCase()} mới</label>
                         <input type="text" id="new-setting-name" required placeholder="Nhập tên giá trị mới..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm outline-none focus:border-slate-400">
                     </div>
-                    <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
+                    <button type="submit" class="px-4 py-2.5 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5">
                         <i class="ph-bold ph-plus"></i> Thêm mới
                     </button>
                 `;
@@ -1620,14 +1620,14 @@
                     <div class="px-3.5 py-2.5 rounded-2xl bg-slate-50/70 border border-slate-200/60 flex items-center justify-between gap-2 hover:bg-white transition-all">
                         ${displayHtml}
                         <div class="flex items-center gap-0.5">
-                            <button onclick="editSettingItem('${escJs(idx)}')" title="Đổi tên" class="w-7 h-7 rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center">
+                            <button onclick="editSettingItem('${escJs(idx)}')" title="Đổi tên" class="w-11 h-11 rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center">
                                 <i class="ph ph-pencil-simple"></i>
                             </button>
                             ${!isProtected ? `
-                                <button onclick="deleteSettingItem('${escJs(idx)}')" title="Xóa" class="w-7 h-7 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">
+                                <button onclick="deleteSettingItem('${escJs(idx)}')" title="Xóa" class="w-11 h-11 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">
                                     <i class="ph ph-trash"></i>
                                 </button>
-                            ` : `<span title="Mặc định" class="w-7 h-7 flex items-center justify-center text-slate-300"><i class="ph ph-lock-simple text-xs"></i></span>`}
+                            ` : `<span title="Mặc định" class="w-11 h-11 flex items-center justify-center text-slate-300"><i class="ph ph-lock-simple text-xs"></i></span>`}
                         </div>
                     </div>
                 `;
