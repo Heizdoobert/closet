@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TARGET = ROOT / "index.html"
-DEFAULT_URL = "https://script.google.com/macros/s/AKfycbyuVUFeY3hvsWYz9HUcByLRWDRpLTzXG7BYDWWiWUk836Wzpg7TAqr1Xl-PBLFoXxop/exec"
+DEFAULT_URL = "https://script.google.com/macros/s/AKfycbwOzfr4SJFXxCRp-ygheJSzp4nxUpQtPQgdsqin3qKL-6WdBStUmu_X47ui2oKQa2zG/exec"
 
 
 def js_escape(s: str) -> str:

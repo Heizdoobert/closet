@@ -500,7 +500,7 @@
         // Repo này có thể PUBLIC trên GitHub → KHÔNG để URL/token thật trong code.
         // Cấu hình sync nhập trong app (Cài đặt → Đồng bộ Sheet) và lưu localStorage theo thiết bị.
         const SYNC_CFG_KEY='***';
-        let MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbypKGNdnHI-ZyCnKHcj38yD-NknWU3HGZsBFP5DpkDHiNoEbXcN5jv1A_UgD9HEHNoE/exec'; // repo PUBLIC: KHÔNG hardcode secret — nhập trong app (Cài đặt → Đồng bộ Sheet), lưu localStorage theo thiết bị
+        let MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwOzfr4SJFXxCRp-ygheJSzp4nxUpQtPQgdsqin3qKL-6WdBStUmu_X47ui2oKQa2zG/exec'; // repo PUBLIC (quyết định chủ repo: open-and-use): default sync trỏ deployment mới 14/12 — nhập đè trong app (Cài đặt → Đồng bộ Sheet) nếu cần, lưu localStorage theo thiết bị
         let MYCLOSET_SYNC_TOKEN = '1e7224db948fa6bbadefa1156ab14b23915ccde1792835a4';
         let lsSyncOverride = false; // thiết bị này có cfg override trong LS không (cho self-heal token cũ)
         try {
