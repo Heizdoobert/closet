@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TARGET = ROOT / "index.html"
+DEFAULT_URL = "https://script.google.com/macros/s/AKfycbyuVUFeY3hvsWYz9HUcByLRWDRpLTzXG7BYDWWiWUk836Wzpg7TAqr1Xl-PBLFoXxop/exec"
 
 
 def js_escape(s: str) -> str:
@@ -24,7 +25,7 @@ def js_escape(s: str) -> str:
 
 
 def main() -> None:
-    url = input("Web App URL (/exec): ").strip()
+    url = input(f"Web App URL (/exec) [Enter = default]: ").strip() or DEFAULT_URL
     if not url.startswith("https://script.google.com/"):
         sys.exit("URL không hợp lệ — phải là https://script.google.com/macros/s/…/exec "
                  "(lấy ở phone: Cài đặt → Đồng bộ Sheet; hoặc Apps Script → Manage deployments). "
