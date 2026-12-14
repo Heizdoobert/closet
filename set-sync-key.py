@@ -25,6 +25,10 @@ def js_escape(s: str) -> str:
 
 def main() -> None:
     url = input("Web App URL (/exec): ").strip()
+    if not url.startswith("https://script.google.com/"):
+        sys.exit("URL không hợp lệ — phải là https://script.google.com/macros/s/…/exec "
+                 "(lấy ở phone: Cài đặt → Đồng bộ Sheet; hoặc Apps Script → Manage deployments). "
+                 "KHÔNG phải URL trang app (github.io).")
     if sys.stdin.isatty():
         token = getpass.getpass("SECRET_TOKEN (nhập ẩn, không hiện): ").strip()
     else:  # pipe/CI: đọc từ stdin (test tự động)
