@@ -71,7 +71,7 @@ function cellDate(v) {
   return String(v == null ? '' : v);
 }
 
-// Nhận diện lỗi giữ lock (waitWithTimeout ném LockAcquisitionError)
+// Nhận diện lỗi giữ lock (acquireLock ném LockAcquisitionError)
 function isLockTimeout(err) {
   return !!(err && (
     err.name === 'LockAcquisitionError' ||
@@ -171,7 +171,7 @@ function readAll() {
 // items: undefined/null → bỏ qua khối items (giữ nguyên hàng hiện có); [] → xóa hết hàng
 function writeAll(payload) {
   const lock = LockService.getScriptLock();
-  lock.waitWithTimeout(10000); // fail → LockAcquisitionError → doPost trả 'busy: lock timeout'
+  lock.acquireLock(10000); // fail → LockAcquisitionError → doPost trả 'busy: lock timeout'
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const itemsSheet = ss.getSheetByName(ITEMS_SHEET) || ss.insertSheet(ITEMS_SHEET);

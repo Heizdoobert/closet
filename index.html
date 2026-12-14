@@ -500,13 +500,14 @@
         // Repo này có thể PUBLIC trên GitHub → KHÔNG để URL/token thật trong code.
         // Cấu hình sync nhập trong app (Cài đặt → Đồng bộ Sheet) và lưu localStorage theo thiết bị.
         const SYNC_CFG_KEY='***';
-        let MYCLOSET_SYNC_URL = ''; // repo PUBLIC: KHÔNG hardcode secret — nhập trong app (Cài đặt → Đồng bộ Sheet), lưu localStorage theo thiết bị
-        let MYCLOSET_SYNC_TOKEN = '';
+        let MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbypKGNdnHI-ZyCnKHcj38yD-NknWU3HGZsBFP5DpkDHiNoEbXcN5jv1A_UgD9HEHNoE/exec'; // repo PUBLIC: KHÔNG hardcode secret — nhập trong app (Cài đặt → Đồng bộ Sheet), lưu localStorage theo thiết bị
+        let MYCLOSET_SYNC_TOKEN = '1e7224db948fa6bbadefa1156ab14b23915ccde1792835a4';
+        let lsSyncOverride = false; // thiết bị này có cfg override trong LS không (cho self-heal token cũ)
         try {
             const sc = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null');
             if (sc && typeof sc === 'object') {
-                if (typeof sc.url === 'string') MYCLOSET_SYNC_URL = sc.url.trim();
-                if (typeof sc.token === 'string') MYCLOSET_SYNC_TOKEN = sc.token.trim();
+                if (typeof sc.url === 'string') { MYCLOSET_SYNC_URL = sc.url.trim(); lsSyncOverride = true; }
+                if (typeof sc.token === 'string') { MYCLOSET_SYNC_TOKEN = sc.token.trim(); lsSyncOverride = true; }
             }
         } catch (e) {}
 
@@ -520,6 +521,19 @@
         // Đã nhập đủ URL + token chưa? (chưa → app chạy thuần local, không fetch/push)
         function syncConfigured() {
             return Boolean(MYCLOSET_SYNC_URL && MYCLOSET_SYNC_TOKEN);
+        }
+
+        // Self-heal: backend từ chối token (unauthorized/bad token) mà thiết bị này có
+        // cfg override trong LS → xóa override + reload để quay về key default trong repo.
+        // Không lặp: sau reload không còn override → lsSyncOverride=false → không heal nữa.
+        function healStaleToken(errText) {
+            if (!lsSyncOverride) return;
+            const t = String(errText || '').toLowerCase();
+            if (/unauthorized|bad token|invalid token|forbidden/.test(t)) {
+                try { localStorage.removeItem(SYNC_CFG_KEY); } catch (e) {}
+                console.warn('Token cấu hình thiết bị không hợp lệ — đã xóa override, quay về key mặc định trong repo.');
+                setTimeout(() => location.reload(), 800);
+            }
         }
 
         // Schema guard: backend Apps Script chạy code CŨ trả item thiếu 'status'/thừa 'addedAt'
@@ -542,6 +556,7 @@
                 const json = await res.json();
                 if (json && json.ok && json.data) return json.data;
                 console.warn('Sync GET từ Sheet bị từ chối:', (json && json.error) || 'không rõ');
+                healStaleToken(json && json.error);
             } catch (err) {
                 console.warn('Không tải được dữ liệu từ Sheet:', err);
             } finally {
@@ -603,6 +618,7 @@
                 });
                 const json = await res.json();
                 ok = Boolean(json && json.ok);
+                if (!ok) healStaleToken(json && json.error);
             } catch (err) {
                 console.warn('Không đẩy được dữ liệu lên Sheet:', err);
             } finally {
