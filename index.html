@@ -500,8 +500,8 @@
         // Repo này có thể PUBLIC trên GitHub → KHÔNG để URL/token thật trong code.
         // Cấu hình sync nhập trong app (Cài đặt → Đồng bộ Sheet) và lưu localStorage theo thiết bị.
         const SYNC_CFG_KEY='***';
-        let MYCLOSET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzAGneYeKNlLpQefZIOkIqzR5iWbtWtFQgA3gi8MPukNOMNCREUVrh7Cv6jQ7F7o6ggQw/exec';
-        let MYCLOSET_SYNC_TOKEN = '08ccfdfd32dfda0bf416a025df604e405672e73afea4d62e'; // GẮN SẴN theo yêu cầu chủ repo — repo PUBLIC: ai xem source đều thấy token này (quản trị Sheet duy nhất của MyCloset). Đổi token = sửa Code.gs + New version deploy.
+        let MYCLOSET_SYNC_URL = ''; // repo PUBLIC: KHÔNG hardcode secret — nhập trong app (Cài đặt → Đồng bộ Sheet), lưu localStorage theo thiết bị
+        let MYCLOSET_SYNC_TOKEN = '';
         try {
             const sc = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null');
             if (sc && typeof sc === 'object') {
@@ -521,6 +521,15 @@
         function syncConfigured() {
             return Boolean(MYCLOSET_SYNC_URL && MYCLOSET_SYNC_TOKEN);
         }
+
+        // Schema guard: backend Apps Script chạy code CŨ trả item thiếu 'status'/thừa 'addedAt'
+        // → KHÔNG đè dữ liệu local (chống data-loss loop) + cảnh báo redeploy rõ ràng.
+        function backendSchemaStale(remote) {
+            const items = remote && Array.isArray(remote.items) ? remote.items : [];
+            if (items.length === 0) return false;
+            return items.some(it => it && typeof it === 'object' && ('addedAt' in it || !('status' in it)));
+        }
+        let backendStale = false;
 
         // Kéo dữ liệu mới nhất từ Google Sheet về (GET)
         async function syncFromSheet() {
@@ -815,6 +824,7 @@
                 settings: appData.settings
             })).then((ok) => {
                 if (!ok) showToast('Đã lưu local, nhưng chưa sync được lên Google Sheet', 'error');
+                else if (backendStale) showToast('Đã lưu local; backend CŨ nên dữ liệu mới chưa lên Sheet — cần redeploy Apps Script', 'error');
                 else showToast('Đã lưu & đồng bộ lên Google Sheet ✓', 'success');
             });
         }
@@ -965,7 +975,7 @@
                             </div>
                         </div>
                         <span class="px-3 py-1 rounded-full text-xs font-semibold shrink-0 ${getStatusPillClasses(item.status)}">
-                            ${esc(item.status)}
+                            ${esc(item.status) || '—'}
                         </span>
                     </div>
                 `).join('');
@@ -1874,7 +1884,12 @@
                     const remote = await syncFromSheet();
                     bootState.fetched = remote !== null;
                     bootState.hadData = !!(remote && Array.isArray(remote.items) && remote.items.length > 0);
-                    if (bootState.hadData) {
+                    backendStale = backendSchemaStale(remote);
+                    if (backendStale) {
+                        // Backend CŨ (schema cũ note/frequency/addedAt): giữ local, KHÔNG áp remote
+                        console.error('Schema guard: backend Apps Script chạy code CŨ — dữ liệu local được giữ, KHÔNG áp dữ liệu remote.');
+                        showToast('Backend Apps Script đang chạy code CŨ — vào Sheet → Apps Script dán lại Code.gs + Deploy New version, rồi thử lưu lại', 'error');
+                    } else if (bootState.hadData) {
                         appData = {
                             ...appData,
                             items: (Array.isArray(remote.items) && remote.items.length > 0) ? remote.items : appData.items,
